@@ -11,7 +11,7 @@ import {
 
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import logo from "../assets/logo.png";
+import ThemeLogo from "./ThemeLogo";
 
 const desktopMenuItems = [
   { label: "Home", icon: House, path: "/" },
@@ -79,22 +79,14 @@ export default function Sidebar() {
   return (
     <>
       {/* DESKTOP AND TABLET SIDEBAR */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[220px] flex-col border-r border-gray-200 bg-white px-3 py-6 md:flex lg:w-[240px] lg:px-4 lg:py-8">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[220px] flex-col border-r border-gray-200 bg-surface px-3 py-6 md:flex lg:w-[240px] lg:px-4 lg:py-8">
         {/* Logo */}
         <button
           onClick={() => navigate("/")}
           className="mb-8 flex cursor-pointer items-center gap-3 px-3 text-left lg:mb-10"
           aria-label="Baatein home"
         >
-          <img
-            src={logo}
-            alt="Baatein"
-            className="h-10 w-10 shrink-0 object-contain"
-          />
-
-          <span className="text-2xl font-bold tracking-tight text-gray-900">
-            baatein
-          </span>
+          <ThemeLogo className="h-9 w-auto shrink-0" />
         </button>
 
         {/* Navigation */}
@@ -109,7 +101,7 @@ export default function Sidebar() {
                 onClick={() => handleNavigation(label, path)}
                 className={`flex w-full shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition lg:gap-4 lg:px-4 lg:text-[15px] ${
                   active
-                    ? "bg-blue-50 font-semibold text-[#315efb]"
+                    ? "bg-blue-50 font-semibold text-primary"
                     : "font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900"
                 }`}
               >
@@ -118,7 +110,7 @@ export default function Sidebar() {
                 <span className="flex-1">{label}</span>
 
                 {count > 0 && (
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#315efb] px-1.5 text-[11px] font-semibold text-white">
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-on-primary">
                     {count > 99 ? "99+" : count}
                   </span>
                 )}
@@ -138,17 +130,13 @@ export default function Sidebar() {
       </aside>
 
       {/* MOBILE TOP BAR */}
-      <header className="fixed inset-x-0 top-0 z-50 flex h-14 items-center justify-between border-b border-gray-200 bg-white px-4 md:hidden">
+      <header className="fixed inset-x-0 top-0 z-50 flex h-14 items-center justify-between border-b border-gray-200 bg-surface px-4 md:hidden">
         <button
           onClick={() => navigate("/")}
           className="flex items-center gap-2"
           aria-label="Baatein home"
         >
-          <img src={logo} alt="Baatein" className="h-9 w-9 object-contain" />
-
-          <span className="text-xl font-bold tracking-tight text-gray-900">
-            baatein
-          </span>
+          <ThemeLogo className="h-7 w-auto" />
         </button>
 
         {/* Mobile Top Actions */}
@@ -163,13 +151,13 @@ export default function Sidebar() {
                 onClick={() => navigate(path)}
                 aria-label={label}
                 className={`relative flex h-10 w-9 items-center justify-center ${
-                  active ? "text-[#315efb]" : "text-gray-600"
+                  active ? "text-primary" : "text-gray-600"
                 }`}
               >
                 <Icon size={22} strokeWidth={active ? 2.5 : 1.8} />
 
                 {count > 0 && (
-                  <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#315efb] px-1 text-[9px] font-bold text-white">
+                  <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-on-primary">
                     {count > 99 ? "99+" : count}
                   </span>
                 )}
@@ -180,14 +168,14 @@ export default function Sidebar() {
       </header>
 
       {/* MOBILE BOTTOM NAVIGATION */}
-      <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-gray-200 bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
         <div className="grid h-[64px] grid-cols-5 items-center px-3">
           {/* Home */}
           <button
             onClick={() => navigate("/")}
             aria-label="Home"
             className={`flex h-full flex-col items-center justify-center gap-1 ${
-              isActive("Home", "/") ? "text-[#315efb]" : "text-gray-500"
+              isActive("Home", "/") ? "text-primary" : "text-gray-500"
             }`}
           >
             <House size={22} />
@@ -200,7 +188,7 @@ export default function Sidebar() {
             aria-label="The Unsent"
             className={`flex h-full flex-col items-center justify-center gap-1 ${
               isActive("The Unsent", "/unsent")
-                ? "text-[#315efb]"
+                ? "text-primary"
                 : "text-gray-500"
             }`}
           >
@@ -214,7 +202,7 @@ export default function Sidebar() {
             aria-label="Create"
             className="flex h-full items-center justify-center"
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#315efb] text-white shadow-md">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-on-primary shadow-md">
               <PlusSquare size={24} />
             </span>
           </button>
@@ -224,7 +212,7 @@ export default function Sidebar() {
             onClick={() => handleNavigation("Profile", null)}
             aria-label="Profile"
             className={`flex h-full flex-col items-center justify-center gap-1 ${
-              isProfilePage ? "text-[#315efb]" : "text-gray-500"
+              isProfilePage ? "text-primary" : "text-gray-500"
             }`}
           >
             <UserRound size={22} />

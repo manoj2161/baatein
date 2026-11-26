@@ -240,7 +240,7 @@ export default function Search() {
     return (
       <div
         key={item._id}
-        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-100 bg-white p-4 shadow-sm"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-100 bg-surface p-4 shadow-sm"
       >
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <button
@@ -282,8 +282,8 @@ export default function Search() {
             disabled={followLoading === item._id}
             className={`flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
               following
-                ? "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
-                : "bg-[#315efb] text-white hover:bg-blue-700"
+                ? "border border-gray-200 bg-surface text-gray-700 hover:bg-gray-50"
+                : "bg-primary text-on-primary hover:bg-blue-700"
             }`}
           >
             {followLoading === item._id ? (
@@ -308,7 +308,7 @@ export default function Search() {
             onClick={() => handleBlock(item)}
             disabled={blockLoading === item._id}
             title="Block user"
-            className="flex h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+            className="flex h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-surface px-3 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
           >
             {blockLoading === item._id ? (
               <LoaderCircle size={15} className="animate-spin" />
@@ -383,7 +383,7 @@ export default function Search() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search people by name or username..."
-              className="w-full rounded-xl border border-gray-200 bg-white py-3.5 pl-12 pr-12 text-sm outline-none transition focus:border-[#315efb] focus:ring-2 focus:ring-blue-100"
+              className="w-full rounded-xl border border-gray-200 bg-surface py-3.5 pl-12 pr-12 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-blue-100"
             />
 
             {query && (
@@ -398,7 +398,7 @@ export default function Search() {
 
           {/* RECENT SEARCH HISTORY */}
           {!query.trim() && searchHistory.length > 0 && (
-            <div className="mb-8 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+            <div className="mb-8 rounded-xl border border-gray-100 bg-surface p-4 shadow-sm">
               <div className="mb-3 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Clock size={17} className="text-gray-500" />
@@ -425,7 +425,7 @@ export default function Search() {
           {/* SEARCH LOADING */}
           {loading && (
             <div className="flex justify-center py-12">
-              <LoaderCircle size={28} className="animate-spin text-[#315efb]" />
+              <LoaderCircle size={28} className="animate-spin text-primary" />
             </div>
           )}
 
@@ -443,7 +443,7 @@ export default function Search() {
             searchHistory.length === 0 && (
               <div className="py-16 text-center">
                 <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-blue-50">
-                  <SearchIcon size={28} className="text-[#315efb]" />
+                  <SearchIcon size={28} className="text-primary" />
                 </div>
 
                 <h2 className="font-semibold text-gray-800">Find people</h2>

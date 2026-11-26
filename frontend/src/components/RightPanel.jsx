@@ -74,7 +74,7 @@ export default function RightPanel() {
         className={`text-xs font-semibold ${
           isFollowing
             ? "cursor-default text-gray-400"
-            : "text-[#315efb] hover:text-blue-700"
+            : "text-primary hover:text-blue-700"
         }`}
       >
         {isLoading ? "..." : isFollowing ? "Following" : "Follow"}
@@ -84,18 +84,18 @@ export default function RightPanel() {
 
   const renderLoading = () => (
     <div className="flex justify-center py-6">
-      <LoaderCircle className="h-5 w-5 animate-spin text-[#315efb]" />
+      <LoaderCircle className="h-5 w-5 animate-spin text-primary" />
     </div>
   );
 
   return (
     <>
       {/* Mobile Explore People */}
-      <section className="mb-6 w-full rounded-2xl border border-gray-200 bg-white p-4 shadow-sm lg:hidden">
+      <section className="mb-6 w-full rounded-2xl border border-gray-200 bg-surface p-4 shadow-sm lg:hidden">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-sm font-bold text-gray-900">Explore People</h3>
 
-          <Link to="/explore" className="text-xs font-semibold text-[#315efb]">
+          <Link to="/explore" className="text-xs font-semibold text-primary">
             See all
           </Link>
         </div>
@@ -147,7 +147,7 @@ export default function RightPanel() {
       </section>
 
       {/* Desktop Right Panel */}
-      <aside className="fixed right-0 top-0 hidden h-screen w-[320px] flex-col border-l border-gray-200 bg-white px-6 py-8 lg:flex">
+      <aside className="fixed right-0 top-0 hidden h-screen w-[320px] flex-col border-l border-gray-200 bg-surface px-6 py-8 lg:flex">
         {/* Current User */}
         <div className="mb-9 flex items-center gap-3">
           <Link to={`/profile/${user?._id}`}>
@@ -175,7 +175,7 @@ export default function RightPanel() {
 
           <Link
             to={`/profile/${user?._id}`}
-            className="text-xs font-semibold text-[#315efb] hover:text-blue-700"
+            className="text-xs font-semibold text-primary hover:text-blue-700"
           >
             Profile
           </Link>
@@ -189,7 +189,7 @@ export default function RightPanel() {
 
           <Link
             to="/explore"
-            className="text-xs font-semibold text-gray-900 hover:text-[#315efb]"
+            className="text-xs font-semibold text-gray-900 hover:text-primary"
           >
             See all
           </Link>

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "BaateinExpo",
+    "name": "Baatein",
     "slug": "BaateinExpo",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -18,12 +18,12 @@
       "enforceContrast": false
     },
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/images/icon.png"
     },
     "android": {
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#000000",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"

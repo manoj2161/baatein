@@ -195,7 +195,7 @@ export default function StoryViewer({
               className="h-1 flex-1 overflow-hidden rounded-full bg-white/30"
             >
               <div
-                className={`h-full rounded-full bg-white ${
+                className={`h-full rounded-full bg-surface ${
                   i <= index ? "w-full" : "w-0"
                 }`}
               />
@@ -208,7 +208,7 @@ export default function StoryViewer({
           <img
             src={owner.profilePicture || "https://placehold.co/40x40?text=U"}
             alt={owner.username || "User"}
-            className="h-9 w-9 shrink-0 rounded-full border border-white object-cover"
+            className="h-9 w-9 shrink-0 rounded-full border border-surface object-cover"
           />
 
           <span className="truncate text-sm font-semibold text-white">
@@ -261,7 +261,7 @@ export default function StoryViewer({
 
         {/* Bottom Story Actions */}
         {isOwner && !showViewers && (
-          <div className="absolute inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-white/10 bg-black/70 px-5 py-4 pb-[calc(16px+env(safe-area-inset-bottom))]">
+          <div className="absolute inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-surface/10 bg-black/70 px-5 py-4 pb-[calc(16px+env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={handleGetViewers}
@@ -288,7 +288,7 @@ export default function StoryViewer({
 
         {/* Story Viewer History */}
         {showViewers && isOwner && (
-          <div className="absolute inset-x-0 bottom-0 z-40 max-h-[65%] overflow-hidden rounded-t-2xl bg-white shadow-2xl">
+          <div className="absolute inset-x-0 bottom-0 z-40 max-h-[65%] overflow-hidden rounded-t-2xl bg-surface shadow-2xl">
             <div className="flex items-center justify-between border-b border-gray-100 px-4 py-4">
               <div>
                 <h3 className="font-semibold text-gray-900">Story viewers</h3>
@@ -314,7 +314,7 @@ export default function StoryViewer({
                 <div className="flex justify-center py-8">
                   <LoaderCircle
                     size={25}
-                    className="animate-spin text-[#315efb]"
+                    className="animate-spin text-primary"
                   />
                 </div>
               )}

@@ -376,7 +376,7 @@ const Unsent = () => {
     return (
       <article
         key={message._id}
-        className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6"
+        className="rounded-2xl border border-gray-200 bg-surface p-5 shadow-sm sm:p-6"
       >
         {/* Author information */}
         <div className="mb-4 flex items-center justify-between gap-3">
@@ -404,7 +404,7 @@ const Unsent = () => {
               ) : (
                 <Link
                   to={`/profile/${author._id}`}
-                  className="block truncate text-sm font-semibold text-gray-900 hover:text-[#315efb]"
+                  className="block truncate text-sm font-semibold text-gray-900 hover:text-primary"
                 >
                   {author.username || "Baatein user"}
                 </Link>
@@ -431,7 +431,7 @@ const Unsent = () => {
 
         {/* Category */}
         <div className="mb-3">
-          <span className="inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-[#315efb]">
+          <span className="inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-primary">
             {message.category}
           </span>
         </div>
@@ -471,8 +471,8 @@ const Unsent = () => {
               onClick={() => handleToggleReplies(message._id)}
               className={`flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition ${
                 expandedReplies[message._id]
-                  ? "bg-blue-50 text-[#315efb]"
-                  : "text-gray-500 hover:bg-gray-50 hover:text-[#315efb]"
+                  ? "bg-blue-50 text-primary"
+                  : "text-gray-500 hover:bg-gray-50 hover:text-primary"
               }`}
             >
               <MessageCircle size={17} />
@@ -503,7 +503,7 @@ const Unsent = () => {
         {expandedReplies[message._id] && (
           <div className="mt-4 border-t border-gray-100 pt-4">
             <div className="mb-4 flex items-center gap-2">
-              <CornerDownRight size={16} className="text-[#315efb]" />
+              <CornerDownRight size={16} className="text-primary" />
 
               <h3 className="text-sm font-semibold text-gray-800">
                 Anonymous replies
@@ -514,7 +514,7 @@ const Unsent = () => {
               <div className="flex items-center justify-center gap-2 py-6 text-sm text-gray-400">
                 <LoaderCircle
                   size={18}
-                  className="animate-spin text-[#315efb]"
+                  className="animate-spin text-primary"
                 />
                 Loading replies...
               </div>
@@ -533,7 +533,7 @@ const Unsent = () => {
                       >
                         <div className="mb-2 flex items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-2">
-                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-gray-500">
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface text-gray-500">
                               <Lock size={13} />
                             </div>
 
@@ -596,7 +596,7 @@ const Unsent = () => {
                     placeholder="Write an anonymous reply..."
                     maxLength={1000}
                     rows={2}
-                    className="w-full resize-y rounded-xl border border-gray-200 bg-white p-3 text-sm leading-6 text-gray-700 outline-none transition placeholder:text-gray-400 focus:border-[#315efb]"
+                    className="w-full resize-y rounded-xl border border-gray-200 bg-surface p-3 text-sm leading-6 text-gray-700 outline-none transition placeholder:text-gray-400 focus:border-primary"
                   />
 
                   <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -611,7 +611,7 @@ const Unsent = () => {
                         submittingReply[message._id] ||
                         !(replyInputs[message._id] || "").trim()
                       }
-                      className="flex items-center justify-center gap-2 rounded-lg bg-[#315efb] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {submittingReply[message._id] ? (
                         <LoaderCircle size={16} className="animate-spin" />
@@ -634,7 +634,7 @@ const Unsent = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f8fc] text-[#171717]">
+    <div className="min-h-screen bg-background text-foreground">
       <Sidebar />
 
       {/* Mobile top spacing increased from pt-6 to pt-20 */}
@@ -643,7 +643,7 @@ const Unsent = () => {
           {/* Header */}
           <div className="mb-7">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#315efb]">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-primary">
                 <Feather size={23} />
               </div>
 
@@ -672,7 +672,7 @@ const Unsent = () => {
                 setError("");
                 setSuccess("");
               }}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#315efb] px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 sm:w-auto"
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-on-primary transition hover:bg-blue-700 sm:w-auto"
             >
               <PenLine size={17} />
               Write something unsent
@@ -702,7 +702,7 @@ const Unsent = () => {
 
           {/* Composer */}
           {showComposer && (
-            <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+            <div className="mb-6 rounded-2xl border border-gray-200 bg-surface p-5 shadow-sm sm:p-6">
               <div className="mb-5 flex items-center justify-between">
                 <h2 className="text-lg font-semibold text-gray-900">
                   Write your unsent words
@@ -723,7 +723,7 @@ const Unsent = () => {
                   placeholder="If you could say anything without fear, what would you say?"
                   maxLength={5000}
                   rows={6}
-                  className="w-full resize-y rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm leading-7 text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-[#315efb] focus:bg-white"
+                  className="w-full resize-y rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm leading-7 text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-primary focus:bg-surface"
                 />
 
                 <div className="mb-5 mt-2 flex justify-end">
@@ -741,7 +741,7 @@ const Unsent = () => {
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full appearance-none rounded-xl border border-gray-200 bg-white px-4 py-3 pr-10 text-sm text-gray-700 outline-none focus:border-[#315efb]"
+                    className="w-full appearance-none rounded-xl border border-gray-200 bg-surface px-4 py-3 pr-10 text-sm text-gray-700 outline-none focus:border-primary"
                   >
                     {categories.map((item) => (
                       <option key={item} value={item}>
@@ -773,21 +773,21 @@ const Unsent = () => {
                         onClick={() => setVisibility(option.value)}
                         className={`rounded-xl border p-3 text-left transition ${
                           selected
-                            ? "border-[#315efb] bg-blue-50"
-                            : "border-gray-200 bg-white hover:border-gray-300"
+                            ? "border-primary bg-blue-50"
+                            : "border-gray-200 bg-surface hover:border-gray-300"
                         }`}
                       >
                         <div className="mb-2 flex items-center gap-2">
                           <Icon
                             size={16}
                             className={
-                              selected ? "text-[#315efb]" : "text-gray-500"
+                              selected ? "text-primary" : "text-gray-500"
                             }
                           />
 
                           <span
                             className={`text-sm font-semibold ${
-                              selected ? "text-[#315efb]" : "text-gray-700"
+                              selected ? "text-primary" : "text-gray-700"
                             }`}
                           >
                             {option.label}
@@ -813,7 +813,7 @@ const Unsent = () => {
                 <button
                   type="submit"
                   disabled={submitting || !content.trim()}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#315efb] px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-on-primary transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {submitting ? (
                     <LoaderCircle size={18} className="animate-spin" />
@@ -833,13 +833,13 @@ const Unsent = () => {
               onClick={() => setActiveTab("feed")}
               className={`relative flex-1 py-3 text-sm font-semibold transition ${
                 activeTab === "feed"
-                  ? "text-[#315efb]"
+                  ? "text-primary"
                   : "text-gray-500 hover:text-gray-800"
               }`}
             >
               Discover
               {activeTab === "feed" && (
-                <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-[#315efb]" />
+                <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-primary" />
               )}
             </button>
 
@@ -847,13 +847,13 @@ const Unsent = () => {
               onClick={() => setActiveTab("my")}
               className={`relative flex-1 py-3 text-sm font-semibold transition ${
                 activeTab === "my"
-                  ? "text-[#315efb]"
+                  ? "text-primary"
                   : "text-gray-500 hover:text-gray-800"
               }`}
             >
               My Unsent
               {activeTab === "my" && (
-                <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-[#315efb]" />
+                <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-primary" />
               )}
             </button>
           </div>
@@ -864,14 +864,14 @@ const Unsent = () => {
               <div className="flex flex-col items-center justify-center py-16 text-gray-400">
                 <LoaderCircle
                   size={28}
-                  className="mb-3 animate-spin text-[#315efb]"
+                  className="mb-3 animate-spin text-primary"
                 />
 
                 <p className="text-sm">Loading unsent messages...</p>
               </div>
             ) : messages.length === 0 ? (
-              <div className="rounded-2xl border border-gray-200 bg-white px-5 py-14 text-center">
-                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-blue-50 text-[#315efb]">
+              <div className="rounded-2xl border border-gray-200 bg-surface px-5 py-14 text-center">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-blue-50 text-primary">
                   <MessageCircle size={25} />
                 </div>
 
@@ -889,7 +889,7 @@ const Unsent = () => {
 
                 <button
                   onClick={() => setShowComposer(true)}
-                  className="mt-5 text-sm font-semibold text-[#315efb] hover:text-blue-700"
+                  className="mt-5 text-sm font-semibold text-primary hover:text-blue-700"
                 >
                   Write your first unsent message
                 </button>

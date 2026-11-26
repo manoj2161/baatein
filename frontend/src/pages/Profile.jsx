@@ -18,7 +18,7 @@ import RightPanel from "../components/RightPanel";
 import FeedPost from "../components/FeedPost";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
-import logo from "../assets/logo.png";
+import ThemeLogo from "../components/ThemeLogo";
 
 import {
   getMyProfile,
@@ -628,12 +628,8 @@ const Profile = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#fafafa]">
-        <img
-          src={logo}
-          alt="Baatein"
-          className="h-20 w-20 animate-pulse object-contain"
-        />
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background">
+        <ThemeLogo className="h-12 w-auto animate-pulse" />
 
         <p className="mt-4 text-sm font-medium text-gray-500">
           Loading profile...
@@ -648,14 +644,14 @@ const Profile = () => {
 
   if (error || !profile) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#fafafa] px-4">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
         <p className="text-center text-sm text-red-500">
           {error || "Profile not found."}
         </p>
 
         <Link
           to="/"
-          className="mt-4 rounded-lg bg-[#315efb] px-4 py-2 text-sm font-medium text-white"
+          className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary"
         >
           Back to home
         </Link>
@@ -671,14 +667,14 @@ const Profile = () => {
   // -----------------------------------------
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#fafafa] text-[#171717]">
+    <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
       <Sidebar />
 
       <main className="min-h-screen px-4 pb-24 pt-20 md:ml-[220px] md:px-8 md:pb-8 md:pt-8 lg:ml-[240px] lg:mr-[320px]">
         <div className="mx-auto w-full max-w-[850px]">
           <Link
             to="/"
-            className="mb-6 inline-flex items-center gap-2 text-sm text-gray-500 transition hover:text-[#315efb]"
+            className="mb-6 inline-flex items-center gap-2 text-sm text-gray-500 transition hover:text-primary"
           >
             <ArrowLeft size={18} />
             Back to home
@@ -711,7 +707,7 @@ const Profile = () => {
                         disabled={pictureUploading}
                         title="Change profile picture"
                         aria-label="Change profile picture"
-                        className="absolute bottom-0 right-0 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white bg-[#315efb] text-white transition hover:bg-blue-700 disabled:opacity-50"
+                        className="absolute bottom-0 right-0 flex h-10 w-10 items-center justify-center rounded-full border-2 border-surface bg-primary text-on-primary transition hover:bg-blue-700 disabled:opacity-50"
                       >
                         {pictureUploading ? (
                           <LoaderCircle size={17} className="animate-spin" />
@@ -766,7 +762,7 @@ const Profile = () => {
                         className={`rounded-lg px-5 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                           following
                             ? "bg-gray-100 text-gray-800 hover:bg-gray-200"
-                            : "bg-[#315efb] text-white hover:bg-blue-700"
+                            : "bg-primary text-on-primary hover:bg-blue-700"
                         }`}
                       >
                         {followLoading
@@ -786,13 +782,13 @@ const Profile = () => {
                           }
                           aria-label="More profile options"
                           aria-expanded={blockMenuOpen}
-                          className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 transition hover:bg-gray-100"
+                          className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-surface text-gray-700 transition hover:bg-gray-100"
                         >
                           <MoreVertical size={20} />
                         </button>
 
                         {blockMenuOpen && (
-                          <div className="absolute right-0 top-12 z-30 w-48 overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-lg">
+                          <div className="absolute right-0 top-12 z-30 w-48 overflow-hidden rounded-xl border border-gray-200 bg-surface py-1 shadow-lg">
                             <button
                               type="button"
                               onClick={handleBlockToggle}
@@ -832,7 +828,7 @@ const Profile = () => {
                   <button
                     type="button"
                     onClick={() => openFollowList("followers")}
-                    className="transition hover:text-[#315efb]"
+                    className="transition hover:text-primary"
                   >
                     <strong>{followersCount}</strong>{" "}
                     <span className="text-gray-500">followers</span>
@@ -841,7 +837,7 @@ const Profile = () => {
                   <button
                     type="button"
                     onClick={() => openFollowList("following")}
-                    className="transition hover:text-[#315efb]"
+                    className="transition hover:text-primary"
                   >
                     <strong>{followingCount}</strong>{" "}
                     <span className="text-gray-500">following</span>
@@ -856,7 +852,7 @@ const Profile = () => {
                   </h3>
 
                   {profile.status && (
-                    <p className="mt-1 text-sm font-medium text-[#315efb]">
+                    <p className="mt-1 text-sm font-medium text-primary">
                       {profile.status}
                     </p>
                   )}
@@ -944,7 +940,7 @@ const Profile = () => {
           onClick={() => setFollowListOpen(false)}
         >
           <div
-            className="flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
+            className="flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-surface shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-4 py-4 sm:px-5">
@@ -967,7 +963,7 @@ const Profile = () => {
                 <div className="flex items-center justify-center py-16">
                   <LoaderCircle
                     size={28}
-                    className="animate-spin text-[#315efb]"
+                    className="animate-spin text-primary"
                   />
                 </div>
               ) : followListError ? (
@@ -977,7 +973,7 @@ const Profile = () => {
                   <button
                     type="button"
                     onClick={() => openFollowList(followListType)}
-                    className="mt-4 rounded-lg bg-[#315efb] px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                    className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-blue-700"
                   >
                     Try again
                   </button>
@@ -1044,7 +1040,7 @@ const Profile = () => {
               type="button"
               onClick={() => setSelectedPost(null)}
               aria-label="Close post viewer"
-              className="absolute -right-1 -top-11 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-gray-800 shadow-lg transition hover:bg-gray-100 sm:-right-3 sm:-top-12"
+              className="absolute -right-1 -top-11 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-surface text-gray-800 shadow-lg transition hover:bg-gray-100 sm:-right-3 sm:-top-12"
             >
               <X size={21} />
             </button>
@@ -1062,7 +1058,7 @@ const Profile = () => {
 
       {editOpen && (
         <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/50 p-3 sm:items-center sm:p-4">
-          <div className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl bg-white p-4 shadow-xl sm:max-h-[calc(100dvh-2rem)] sm:p-6">
+          <div className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl bg-surface p-4 shadow-xl sm:max-h-[calc(100dvh-2rem)] sm:p-6">
             <div className="mb-5 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-gray-900">
                 Edit profile
@@ -1146,7 +1142,7 @@ const Profile = () => {
                   }
                   maxLength={50}
                   placeholder="Enter your full name"
-                  className="w-full rounded-lg border border-gray-200 px-3 py-3 text-sm outline-none focus:border-[#315efb]"
+                  className="w-full rounded-lg border border-gray-200 px-3 py-3 text-sm outline-none focus:border-primary"
                 />
               </div>
 
@@ -1169,7 +1165,7 @@ const Profile = () => {
                   required
                   minLength={3}
                   maxLength={30}
-                  className="w-full rounded-lg border border-gray-200 px-3 py-3 text-sm outline-none focus:border-[#315efb]"
+                  className="w-full rounded-lg border border-gray-200 px-3 py-3 text-sm outline-none focus:border-primary"
                 />
 
                 <p
@@ -1205,7 +1201,7 @@ const Profile = () => {
                   }
                   maxLength={60}
                   placeholder="What's on your mind?"
-                  className="w-full rounded-lg border border-gray-200 px-3 py-3 text-sm outline-none focus:border-[#315efb]"
+                  className="w-full rounded-lg border border-gray-200 px-3 py-3 text-sm outline-none focus:border-primary"
                 />
 
                 <p className="mt-1 text-right text-xs text-gray-400">
@@ -1231,7 +1227,7 @@ const Profile = () => {
                   maxLength={150}
                   rows={3}
                   placeholder="Tell people about yourself..."
-                  className="w-full resize-none rounded-lg border border-gray-200 px-3 py-3 text-sm outline-none focus:border-[#315efb]"
+                  className="w-full resize-none rounded-lg border border-gray-200 px-3 py-3 text-sm outline-none focus:border-primary"
                 />
 
                 <p className="mt-1 text-right text-xs text-gray-400">
@@ -1247,7 +1243,7 @@ const Profile = () => {
                   !usernameAvailability?.available ||
                   pictureRemoving
                 }
-                className="w-full rounded-lg bg-[#315efb] py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-full rounded-lg bg-primary py-3 text-sm font-semibold text-on-primary transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {saving ? "Saving..." : "Save changes"}
               </button>

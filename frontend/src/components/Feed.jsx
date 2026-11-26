@@ -38,11 +38,11 @@ const Feed = () => {
       )}
 
       {error && (
-        <div className="rounded-xl border border-red-100 bg-white p-5 text-center text-sm text-red-500">
+        <div className="rounded-xl border border-red-100 bg-surface p-5 text-center text-sm text-red-500">
           {error}
           <button
             onClick={loadFeed}
-            className="ml-2 font-semibold text-[#315efb]"
+            className="ml-2 font-semibold text-primary"
           >
             Retry
           </button>
@@ -50,7 +50,7 @@ const Feed = () => {
       )}
 
       {!loading && !error && posts.length === 0 && (
-        <p className="rounded-xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
+        <p className="rounded-xl border border-gray-200 bg-surface p-8 text-center text-sm text-gray-500">
           No posts yet. Follow people to see their posts.
         </p>
       )}

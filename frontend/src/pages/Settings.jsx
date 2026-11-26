@@ -14,16 +14,26 @@ import {
   AlertCircle,
   Ban,
   RefreshCw,
+  Palette,
+  Sun,
+  Moon,
 } from "lucide-react";
 
 import Sidebar from "../components/Sidebar";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
+
+const THEME_OPTIONS = [
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+];
 
 export default function Settings() {
   const navigate = useNavigate();
 
   const { clearAuth, updateUser } = useAuth();
+  const { theme, setTheme } = useTheme();
 
   const [loading, setLoading] = useState(true);
 
@@ -291,8 +301,8 @@ export default function Settings() {
       <>
         <Sidebar />
 
-        <main className="flex min-h-screen items-center justify-center bg-[#fafafa] pt-14 pb-20 md:ml-[220px] md:pt-0 md:pb-0 lg:ml-[240px]">
-          <LoaderCircle size={32} className="animate-spin text-[#315efb]" />
+        <main className="flex min-h-screen items-center justify-center bg-background pt-14 pb-20 md:ml-[220px] md:pt-0 md:pb-0 lg:ml-[240px]">
+          <LoaderCircle size={32} className="animate-spin text-primary" />
         </main>
       </>
     );
@@ -302,14 +312,14 @@ export default function Settings() {
     <>
       <Sidebar />
 
-      <main className="min-h-screen bg-[#fafafa] px-4 pt-20 pb-28 sm:px-6 md:ml-[220px] md:px-8 md:pt-8 md:pb-10 lg:ml-[240px]">
+      <main className="min-h-screen bg-background px-4 pt-20 pb-28 sm:px-6 md:ml-[220px] md:px-8 md:pt-8 md:pb-10 lg:ml-[240px]">
         <div className="mx-auto max-w-3xl">
           {/* HEADER */}
           <div className="mb-7 flex items-center gap-3">
             <button
               onClick={() => navigate(-1)}
               aria-label="Go back"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white transition hover:bg-gray-100"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-surface transition hover:bg-gray-100"
             >
               <ArrowLeft size={19} />
             </button>
@@ -326,9 +336,9 @@ export default function Settings() {
           <MessageAlert />
 
           {/* ACCOUNT INFORMATION */}
-          <section className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
+          <section className="mb-6 rounded-2xl border border-gray-200 bg-surface p-5 sm:p-6">
             <div className="mb-5 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#315efb]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-primary">
                 <UserRound size={21} />
               </div>
 
@@ -362,10 +372,50 @@ export default function Settings() {
             </div>
           </section>
 
-          {/* EMAIL SETTINGS */}
-          <section className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
+          {/* APPEARANCE */}
+          <section className="mb-6 rounded-2xl border border-gray-200 bg-surface p-5 sm:p-6">
             <div className="mb-5 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#315efb]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-primary">
+                <Palette size={21} />
+              </div>
+
+              <div>
+                <h2 className="font-semibold text-gray-900">Appearance</h2>
+
+                <p className="text-xs text-gray-500">
+                  Choose how Baatein looks on this device.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              {THEME_OPTIONS.map(({ value, label, icon: Icon }) => {
+                const active = theme === value;
+
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setTheme(value)}
+                    aria-pressed={active}
+                    className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition ${
+                      active
+                        ? "border-primary bg-primary text-on-primary"
+                        : "border-gray-200 text-gray-700 hover:bg-gray-50"
+                    }`}
+                  >
+                    <Icon size={18} />
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* EMAIL SETTINGS */}
+          <section className="mb-6 rounded-2xl border border-gray-200 bg-surface p-5 sm:p-6">
+            <div className="mb-5 flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-primary">
                 <Mail size={21} />
               </div>
 
@@ -414,7 +464,7 @@ export default function Settings() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter new email address"
                   required
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#315efb] focus:ring-2 focus:ring-blue-100"
+                  className="w-full rounded-xl border border-gray-200 bg-surface px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-blue-100"
                 />
               </div>
 
@@ -430,7 +480,7 @@ export default function Settings() {
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="Enter your current password"
                     required
-                    className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 pr-12 text-sm outline-none transition focus:border-[#315efb] focus:ring-2 focus:ring-blue-100"
+                    className="w-full rounded-xl border border-gray-200 bg-surface px-4 py-3 pr-12 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-blue-100"
                   />
 
                   <button
@@ -451,7 +501,7 @@ export default function Settings() {
               <button
                 type="submit"
                 disabled={emailLoading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#315efb] px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60 sm:w-auto"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:bg-blue-700 disabled:opacity-60 sm:w-auto"
               >
                 {emailLoading && (
                   <LoaderCircle size={17} className="animate-spin" />
@@ -463,9 +513,9 @@ export default function Settings() {
           </section>
 
           {/* PHONE SETTINGS */}
-          <section className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
+          <section className="mb-6 rounded-2xl border border-gray-200 bg-surface p-5 sm:p-6">
             <div className="mb-5 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#315efb]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-primary">
                 <Phone size={21} />
               </div>
 
@@ -489,7 +539,7 @@ export default function Settings() {
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   placeholder="+919876543210"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#315efb] focus:ring-2 focus:ring-blue-100"
+                  className="w-full rounded-xl border border-gray-200 bg-surface px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-blue-100"
                 />
 
                 <p className="mt-2 text-xs text-gray-400">
@@ -502,7 +552,7 @@ export default function Settings() {
                 <button
                   type="submit"
                   disabled={phoneLoading}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-[#315efb] px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
+                  className="flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:bg-blue-700 disabled:opacity-60"
                 >
                   {phoneLoading && (
                     <LoaderCircle size={17} className="animate-spin" />
@@ -525,9 +575,9 @@ export default function Settings() {
           </section>
 
           {/* BLOCKED USERS */}
-          <section className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
+          <section className="mb-6 rounded-2xl border border-gray-200 bg-surface p-5 sm:p-6">
             <div className="mb-5 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#315efb]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-primary">
                 <Ban size={21} />
               </div>
 
@@ -601,7 +651,7 @@ export default function Settings() {
           </section>
 
           {/* DELETE ACCOUNT */}
-          <section className="mb-6 rounded-2xl border border-red-200 bg-white p-5 sm:p-6">
+          <section className="mb-6 rounded-2xl border border-red-200 bg-surface p-5 sm:p-6">
             <div className="mb-5 flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
                 <Trash2 size={21} />
@@ -682,7 +732,7 @@ export default function Settings() {
                   !deletePassword ||
                   deleteConfirmation !== "DELETE"
                 }
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#dc2626] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#b91c1c] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               >
                 {deleteLoading && (
                   <LoaderCircle size={17} className="animate-spin" />

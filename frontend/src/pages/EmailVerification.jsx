@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { CheckCircle2, XCircle, Mail, ArrowRight } from "lucide-react";
 
-import logo from "../assets/logo.png";
+import ThemeLogo from "../components/ThemeLogo";
 
 export default function EmailVerification() {
   const [searchParams] = useSearchParams();
@@ -10,15 +10,9 @@ export default function EmailVerification() {
   const isSuccess = status === "success";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#fafafa] px-4 py-10">
-      <div className="w-full max-w-md rounded-3xl border border-gray-200 bg-white p-7 text-center shadow-sm sm:p-9">
-        <img
-          src={logo}
-          alt="Baatein"
-          className="mx-auto mb-5 h-16 w-16 object-contain"
-        />
-
-        <h1 className="mb-7 text-2xl font-bold text-gray-900">baatein</h1>
+    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+      <div className="w-full max-w-md rounded-3xl border border-gray-200 bg-surface p-7 text-center shadow-sm sm:p-9">
+        <ThemeLogo className="mx-auto mb-7 h-10 w-auto" />
 
         <div
           className={`mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full ${
@@ -48,7 +42,7 @@ export default function EmailVerification() {
 
         <Link
           to="/login"
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#315efb] px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:bg-blue-700"
         >
           Continue to login
           <ArrowRight size={17} />

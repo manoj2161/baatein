@@ -1080,7 +1080,7 @@ const Messages = () => {
 
   return (
     <div
-      className="fixed inset-x-0 z-0 overflow-hidden bg-[#f7f8fc] text-[#171717]"
+      className="fixed inset-x-0 z-0 overflow-hidden bg-background text-foreground"
       style={{
         top: `${viewportOffsetTop}px`,
         height: `${viewportHeight}px`,
@@ -1125,7 +1125,7 @@ const Messages = () => {
           )}
 
           <div
-            className={`grid min-h-0 flex-1 grid-cols-1 overflow-hidden border border-gray-200/80 bg-white shadow-[0_4px_24px_rgba(15,23,42,0.04)] md:grid-cols-[320px_1fr] lg:grid-cols-[350px_1fr] ${
+            className={`grid min-h-0 flex-1 grid-cols-1 overflow-hidden border border-gray-200/80 bg-surface shadow-[0_4px_24px_rgba(15,23,42,0.04)] md:grid-cols-[320px_1fr] lg:grid-cols-[350px_1fr] ${
               selectedConversation
                 ? "rounded-none md:rounded-2xl"
                 : "rounded-xl md:rounded-2xl"
@@ -1148,7 +1148,7 @@ const Messages = () => {
                       setShowSearch(!showSearch);
                       setSearchQuery("");
                     }}
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-[#315efb] transition hover:bg-blue-100"
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-primary transition hover:bg-blue-100"
                     title="New message"
                   >
                     <Plus size={20} />
@@ -1164,7 +1164,7 @@ const Messages = () => {
                     }}
                     className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
                       !showArchived
-                        ? "bg-blue-50 text-[#315efb]"
+                        ? "bg-blue-50 text-primary"
                         : "text-gray-500 hover:bg-gray-100"
                     }`}
                   >
@@ -1180,7 +1180,7 @@ const Messages = () => {
                     }}
                     className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
                       showArchived
-                        ? "bg-blue-50 text-[#315efb]"
+                        ? "bg-blue-50 text-primary"
                         : "text-gray-500 hover:bg-gray-100"
                     }`}
                   >
@@ -1204,7 +1204,7 @@ const Messages = () => {
                     }}
                     onFocus={() => setShowSearch(true)}
                     placeholder="Search people..."
-                    className="w-full rounded-xl bg-gray-100 py-3 pl-10 pr-4 text-sm outline-none transition focus:bg-blue-50 focus:ring-1 focus:ring-[#315efb]"
+                    className="w-full rounded-xl bg-gray-100 py-3 pl-10 pr-4 text-sm outline-none transition focus:bg-blue-50 focus:ring-1 focus:ring-primary"
                   />
                 </div>
               </div>
@@ -1232,7 +1232,7 @@ const Messages = () => {
                               result.profilePicture ||
                               `https://ui-avatars.com/api/?name=${encodeURIComponent(
                                 result.username,
-                              )}&background=e8edff&color=315efb`
+                              )}&background=e5e5e5&color=171717`
                             }
                             alt={result.username}
                             className="h-11 w-11 rounded-full object-cover"
@@ -1252,7 +1252,7 @@ const Messages = () => {
                   </div>
                 ) : loading && !showArchived ? (
                   <div className="flex justify-center py-10">
-                    <LoaderCircle className="animate-spin text-[#315efb]" />
+                    <LoaderCircle className="animate-spin text-primary" />
                   </div>
                 ) : displayedConversations.length === 0 ? (
                   <div className="px-6 py-12 text-center">
@@ -1310,14 +1310,14 @@ const Messages = () => {
                                 otherUser.profilePicture ||
                                 `https://ui-avatars.com/api/?name=${encodeURIComponent(
                                   otherUser.username,
-                                )}&background=e8edff&color=315efb`
+                                )}&background=e5e5e5&color=171717`
                               }
                               alt={otherUser.username}
                               className="h-12 w-12 rounded-full object-cover"
                             />
 
                             {!showArchived && isOnline && (
-                              <span className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-2 border-white bg-green-500" />
+                              <span className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-2 border-surface bg-green-500" />
                             )}
                           </div>
 
@@ -1344,7 +1344,7 @@ const Messages = () => {
                           </span>
 
                           {unreadCount > 0 && (
-                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#315efb] px-1.5 text-[10px] font-semibold text-white">
+                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-semibold text-on-primary">
                               {unreadCount > 99 ? "99+" : unreadCount}
                             </span>
                           )}
@@ -1366,7 +1366,7 @@ const Messages = () => {
                           </button>
 
                           {openMenuId === conversation._id && (
-                            <div className="absolute right-0 top-9 z-20 w-44 overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-lg">
+                            <div className="absolute right-0 top-9 z-20 w-44 overflow-hidden rounded-xl border border-gray-200 bg-surface py-1 shadow-lg">
                               {showArchived ? (
                                 <button
                                   disabled={actionLoading}
@@ -1420,10 +1420,10 @@ const Messages = () => {
               {selectedConversation && activeUser ? (
                 <>
                   {/* CHAT HEADER */}
-                  <div className="flex shrink-0 items-center gap-3 border-b border-gray-100 bg-white px-3 py-3 md:px-6 md:py-3.5">
+                  <div className="flex shrink-0 items-center gap-3 border-b border-gray-100 bg-surface px-3 py-3 md:px-6 md:py-3.5">
                     <button
                       onClick={handleBackToConversations}
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-gray-600 transition hover:bg-gray-100 hover:text-[#315efb] md:hidden"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-gray-600 transition hover:bg-gray-100 hover:text-primary md:hidden"
                       aria-label="Back to conversations"
                       title="Back to conversations"
                     >
@@ -1440,21 +1440,21 @@ const Messages = () => {
                           activeUser.profilePicture ||
                           `https://ui-avatars.com/api/?name=${encodeURIComponent(
                             activeUser.username,
-                          )}&background=e8edff&color=315efb`
+                          )}&background=e5e5e5&color=171717`
                         }
                         alt={activeUser.username}
                         className="h-10 w-10 rounded-full object-cover md:h-11 md:w-11"
                       />
 
                       {isActiveUserOnline && (
-                        <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-green-500" />
+                        <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-surface bg-green-500" />
                       )}
                     </Link>
 
                     <div className="min-w-0">
                       <Link
                         to={`/profile/${activeUser._id}`}
-                        className="block truncate text-sm font-bold text-gray-900 transition hover:text-[#315efb]"
+                        className="block truncate text-sm font-bold text-gray-900 transition hover:text-primary"
                         title={`View ${activeUser.username}'s profile`}
                       >
                         {activeUser.username}
@@ -1478,9 +1478,9 @@ const Messages = () => {
 
                   {/* SELECTION TOOLBAR */}
                   {selectedMessageIds.length > 0 && (
-                    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-gray-100 bg-white px-3 py-3 sm:px-4">
+                    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-gray-100 bg-surface px-3 py-3 sm:px-4">
                       <div className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                        <Check size={17} className="text-[#315efb]" />
+                        <Check size={17} className="text-primary" />
                         {selectedMessageIds.length} selected
                       </div>
 
@@ -1498,7 +1498,7 @@ const Messages = () => {
                           <button
                             onClick={() => handleDeleteMessages("everyone")}
                             disabled={deletingMessages}
-                            className="flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
+                            className="flex items-center gap-1.5 rounded-lg bg-[#dc2626] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#b91c1c] disabled:opacity-50"
                           >
                             {deletingMessages ? (
                               <LoaderCircle
@@ -1524,14 +1524,14 @@ const Messages = () => {
                   )}
 
                   {/* MESSAGES AREA */}
-                  <div className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain bg-[#f5f6fa] px-3 py-4 sm:px-4 sm:py-6 md:px-8">
+                  <div className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain bg-background px-3 py-4 sm:px-4 sm:py-6 md:px-8">
                     {messagesLoading ? (
                       <div className="flex justify-center py-10">
-                        <LoaderCircle className="animate-spin text-[#315efb]" />
+                        <LoaderCircle className="animate-spin text-primary" />
                       </div>
                     ) : messages.length === 0 ? (
                       <div className="flex h-full flex-col items-center justify-center text-center">
-                        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-[#315efb] shadow-sm">
+                        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-surface text-primary shadow-sm">
                           <MessageCircle size={30} />
                         </div>
 
@@ -1571,7 +1571,7 @@ const Messages = () => {
                                 }
                                 className={`group relative max-w-[88%] cursor-context-menu transition-all duration-150 sm:max-w-[75%] md:max-w-[68%] ${
                                   isSelected
-                                    ? "rounded-[22px] ring-2 ring-[#315efb] ring-offset-2"
+                                    ? "rounded-[22px] ring-2 ring-primary ring-offset-2"
                                     : ""
                                 }`}
                               >
@@ -1580,8 +1580,8 @@ const Messages = () => {
                                     isDeleted
                                       ? "border border-gray-200 bg-gray-100 text-gray-500"
                                       : isMine
-                                        ? "rounded-br-[7px] bg-[#315efb] text-white"
-                                        : "rounded-bl-[7px] border border-gray-100/90 bg-white text-gray-800"
+                                        ? "rounded-br-[7px] bg-primary text-on-primary"
+                                        : "rounded-bl-[7px] border border-gray-100/90 bg-surface text-gray-800"
                                   }`}
                                 >
                                   {isDeleted ? (
@@ -1632,7 +1632,7 @@ const Messages = () => {
                                       isDeleted
                                         ? "text-gray-400"
                                         : isMine
-                                          ? "text-blue-100"
+                                          ? "text-on-primary/70"
                                           : "text-gray-400"
                                     }`}
                                   >
@@ -1663,7 +1663,7 @@ const Messages = () => {
                                 </div>
 
                                 {isSelected && (
-                                  <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-[#315efb] text-white shadow-sm">
+                                  <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full border-2 border-surface bg-primary text-on-primary shadow-sm">
                                     <Check size={11} />
                                   </span>
                                 )}
@@ -1677,7 +1677,7 @@ const Messages = () => {
                     {/* RIGHT-CLICK MENU */}
                     {contextMenu && (
                       <div
-                        className="fixed z-50 w-48 overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-xl"
+                        className="fixed z-50 w-48 overflow-hidden rounded-xl border border-gray-200 bg-surface py-1 shadow-xl"
                         style={{
                           left: contextMenu.x,
                           top: contextMenu.y,
@@ -1698,7 +1698,7 @@ const Messages = () => {
                           ) : (
                             <MousePointer2
                               size={16}
-                              className="text-[#315efb]"
+                              className="text-primary"
                             />
                           )}
 
@@ -1723,7 +1723,7 @@ const Messages = () => {
 
                     {isOtherUserTyping && (
                       <div className="mt-4 flex justify-start">
-                        <div className="rounded-2xl rounded-bl-[7px] border border-gray-100 bg-white px-4 py-3 text-xs text-gray-500 shadow-sm">
+                        <div className="rounded-2xl rounded-bl-[7px] border border-gray-100 bg-surface px-4 py-3 text-xs text-gray-500 shadow-sm">
                           {activeUser.username} is typing...
                         </div>
                       </div>
@@ -1734,7 +1734,7 @@ const Messages = () => {
 
                   {/* ATTACHMENT PREVIEW */}
                   {selectedFile && filePreview && (
-                    <div className="flex shrink-0 items-center gap-3 border-t border-gray-100 bg-white px-3 py-3 sm:px-5">
+                    <div className="flex shrink-0 items-center gap-3 border-t border-gray-100 bg-surface px-3 py-3 sm:px-5">
                       <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
                         {selectedFile.type.startsWith("image/") ? (
                           <img
@@ -1743,7 +1743,7 @@ const Messages = () => {
                             className="h-full w-full object-cover"
                           />
                         ) : (
-                          <div className="flex flex-col items-center gap-1 text-[#315efb]">
+                          <div className="flex flex-col items-center gap-1 text-primary">
                             <Video size={25} />
                             <span className="text-[9px] font-semibold">
                               VIDEO
@@ -1776,7 +1776,7 @@ const Messages = () => {
                   {/* MESSAGE INPUT */}
                   <form
                     onSubmit={handleSendMessage}
-                    className="flex shrink-0 items-end gap-2 border-t border-gray-100 bg-white px-3 py-2 pb-[calc(8px+env(safe-area-inset-bottom))] sm:gap-3 sm:px-4 sm:py-3 md:px-6 md:pb-4"
+                    className="flex shrink-0 items-end gap-2 border-t border-gray-100 bg-surface px-3 py-2 pb-[calc(8px+env(safe-area-inset-bottom))] sm:gap-3 sm:px-4 sm:py-3 md:px-6 md:pb-4"
                   >
                     <input
                       ref={fileInputRef}
@@ -1790,7 +1790,7 @@ const Messages = () => {
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
                       disabled={sending || Boolean(selectedFile)}
-                      className="mb-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-gray-50 text-gray-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-[#315efb] disabled:cursor-not-allowed disabled:opacity-40 sm:h-12 sm:w-12"
+                      className="mb-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-gray-50 text-gray-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 sm:h-12 sm:w-12"
                       title="Attach photo or video"
                       aria-label="Attach photo or video"
                     >
@@ -1818,7 +1818,7 @@ const Messages = () => {
                       }}
                       placeholder="Write a message..."
                       maxLength={5000}
-                      className="max-h-[120px] min-h-[44px] min-w-0 flex-1 resize-none overflow-y-auto rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-base leading-5 outline-none transition placeholder:text-gray-400 focus:border-[#315efb] focus:bg-white focus:ring-2 focus:ring-blue-50 sm:px-5"
+                      className="max-h-[120px] min-h-[44px] min-w-0 flex-1 resize-none overflow-y-auto rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-base leading-5 outline-none transition placeholder:text-gray-400 focus:border-primary focus:bg-surface focus:ring-2 focus:ring-blue-50 sm:px-5"
                     />
 
                     <button
@@ -1826,7 +1826,7 @@ const Messages = () => {
                       disabled={
                         (!messageText.trim() && !selectedFile) || sending
                       }
-                      className="mb-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#315efb] text-white shadow-sm transition hover:bg-blue-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 sm:h-12 sm:w-12"
+                      className="mb-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary shadow-sm transition hover:bg-blue-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 sm:h-12 sm:w-12"
                       title="Send message"
                     >
                       {sending ? (
@@ -1839,7 +1839,7 @@ const Messages = () => {
                 </>
               ) : (
                 <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-                  <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-[#315efb]">
+                  <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-primary">
                     <MessageCircle size={38} />
                   </div>
 
@@ -1854,7 +1854,7 @@ const Messages = () => {
 
                   <button
                     onClick={() => setShowSearch(true)}
-                    className="mt-5 rounded-xl bg-[#315efb] px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+                    className="mt-5 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:bg-blue-700"
                   >
                     New message
                   </button>

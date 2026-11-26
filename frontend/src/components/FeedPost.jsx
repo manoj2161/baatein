@@ -110,7 +110,7 @@ const FeedPost = ({ post, onDelete }) => {
   };
 
   return (
-    <article className="mb-5 overflow-visible rounded-xl border border-gray-200 bg-white shadow-sm">
+    <article className="mb-5 overflow-visible rounded-xl border border-gray-200 bg-surface shadow-sm">
       {/* Post Header */}
       <div className="flex items-center justify-between p-4">
         <div className="flex min-w-0 items-center gap-3">
@@ -140,7 +140,7 @@ const FeedPost = ({ post, onDelete }) => {
             {authorId ? (
               <Link
                 to={`/profile/${authorId}`}
-                className="truncate text-sm font-semibold text-gray-900 hover:text-[#315efb]"
+                className="truncate text-sm font-semibold text-gray-900 hover:text-primary"
               >
                 {author.username || "User"}
               </Link>
@@ -173,7 +173,7 @@ const FeedPost = ({ post, onDelete }) => {
             </button>
 
             {menuOpen && (
-              <div className="absolute right-0 top-11 z-30 w-44 overflow-hidden rounded-xl border border-gray-100 bg-white py-1 shadow-xl">
+              <div className="absolute right-0 top-11 z-30 w-44 overflow-hidden rounded-xl border border-gray-100 bg-surface py-1 shadow-xl">
                 <button
                   type="button"
                   onClick={handleDelete}
@@ -251,7 +251,7 @@ const FeedPost = ({ post, onDelete }) => {
             {comment.user?._id ? (
               <Link
                 to={`/profile/${comment.user._id}`}
-                className="mr-1 font-semibold text-gray-900 hover:text-[#315efb]"
+                className="mr-1 font-semibold text-gray-900 hover:text-primary"
               >
                 {comment.user.username || "User"}
               </Link>
@@ -274,13 +274,13 @@ const FeedPost = ({ post, onDelete }) => {
           value={commentText}
           onChange={(event) => setCommentText(event.target.value)}
           maxLength={500}
-          className="min-w-0 flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-[#315efb]"
+          className="min-w-0 flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary"
         />
 
         <button
           type="submit"
           disabled={loading}
-          className="rounded-lg px-3 py-2 text-sm font-semibold text-[#315efb] hover:bg-blue-50 disabled:opacity-50"
+          className="rounded-lg px-3 py-2 text-sm font-semibold text-primary hover:bg-blue-50 disabled:opacity-50"
         >
           {loading ? "..." : "Post"}
         </button>

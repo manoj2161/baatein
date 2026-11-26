@@ -98,7 +98,7 @@ const Notifications = () => {
   ).length;
 
   return (
-    <div className="min-h-screen bg-[#fafafa] text-[#171717]">
+    <div className="min-h-screen bg-background text-foreground">
       <Sidebar />
 
       <main className="min-h-screen px-4 pb-24 pt-20 md:ml-[240px] md:px-8 md:pb-8 md:pt-8">
@@ -119,7 +119,7 @@ const Notifications = () => {
               <button
                 type="button"
                 onClick={handleReadAll}
-                className="flex w-full shrink-0 items-center justify-center gap-2 self-start whitespace-nowrap rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-semibold text-[#315efb] transition hover:bg-blue-100 sm:w-auto sm:self-center"
+                className="flex w-full shrink-0 items-center justify-center gap-2 self-start whitespace-nowrap rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-semibold text-primary transition hover:bg-blue-100 sm:w-auto sm:self-center"
               >
                 <Check size={18} />
                 Mark all read
@@ -128,7 +128,7 @@ const Notifications = () => {
           </div>
 
           {/* Notifications List */}
-          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-surface">
             {loading ? (
               <div className="p-10 text-center text-sm text-gray-500">
                 Loading notifications...
@@ -139,7 +139,7 @@ const Notifications = () => {
 
                 <button
                   onClick={loadNotifications}
-                  className="ml-2 font-semibold text-[#315efb]"
+                  className="ml-2 font-semibold text-primary"
                 >
                   Retry
                 </button>
@@ -147,7 +147,7 @@ const Notifications = () => {
             ) : notifications.length === 0 ? (
               <div className="flex flex-col items-center px-6 py-16 text-center">
                 <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-blue-50">
-                  <Bell size={28} className="text-[#315efb]" />
+                  <Bell size={28} className="text-primary" />
                 </div>
 
                 <h2 className="text-lg font-semibold text-gray-900">
@@ -175,7 +175,7 @@ const Notifications = () => {
                   <div
                     key={notification._id}
                     className={`flex items-center gap-3 border-b border-gray-100 px-3 py-4 transition hover:bg-gray-50 sm:px-4 ${
-                      !notification.isRead ? "bg-blue-50/50" : "bg-white"
+                      !notification.isRead ? "bg-blue-50/50" : "bg-surface"
                     }`}
                   >
                     {/* Sender Profile Picture */}
@@ -207,7 +207,7 @@ const Notifications = () => {
                           <Link
                             to={profileUrl}
                             onClick={() => handleSenderClick(notification)}
-                            className="font-semibold hover:text-[#315efb] hover:underline"
+                            className="font-semibold hover:text-primary hover:underline"
                           >
                             {sender?.username || "Someone"}
                           </Link>
@@ -232,7 +232,7 @@ const Notifications = () => {
                     </div>
 
                     {!notification.isRead && (
-                      <span className="h-2 w-2 shrink-0 rounded-full bg-[#315efb]" />
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
                     )}
                   </div>
                 );

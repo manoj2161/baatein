@@ -10,7 +10,27 @@
       content="Baatein — Share your thoughts, connect with people, and belong."
     />
 
-    <link rel="icon" type="image/png" href="/src/assets/logo.png" />
+    <script>
+      try {
+        if (localStorage.getItem("baatein-theme") === "dark") {
+          document.documentElement.classList.add("dark");
+          document.documentElement.style.colorScheme = "dark";
+        }
+      } catch (e) {}
+    </script>
+
+    <link
+      rel="icon"
+      type="image/png"
+      href="/src/assets/favicon-black.png"
+      media="(prefers-color-scheme: light)"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="/src/assets/favicon-white.png"
+      media="(prefers-color-scheme: dark)"
+    />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

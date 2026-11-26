@@ -84,7 +84,7 @@ const ExplorePeople = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#fafafa] text-[#171717]">
+    <div className="min-h-screen bg-background text-foreground">
       <Sidebar />
 
       <main className="min-h-screen px-4 pb-24 pt-20 md:ml-[220px] md:px-8 md:pb-6 md:pt-6 lg:ml-[240px]">
@@ -92,7 +92,7 @@ const ExplorePeople = () => {
           {/* Heading */}
           <div className="mb-6">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-[#315efb]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-primary">
                 <Users size={22} />
               </div>
 
@@ -108,7 +108,7 @@ const ExplorePeople = () => {
           </div>
 
           {/* Search */}
-          <div className="mb-6 flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
+          <div className="mb-6 flex items-center gap-3 rounded-xl border border-gray-200 bg-surface px-4 py-3 shadow-sm">
             <Search size={19} className="shrink-0 text-gray-400" />
 
             <input
@@ -140,22 +140,22 @@ const ExplorePeople = () => {
           {/* Loading */}
           {loading ? (
             <div className="flex flex-col items-center justify-center py-20">
-              <LoaderCircle className="h-8 w-8 animate-spin text-[#315efb]" />
+              <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
               <p className="mt-3 text-sm text-gray-500">Finding people...</p>
             </div>
           ) : error ? (
-            <div className="rounded-xl border border-red-100 bg-white py-12 text-center">
+            <div className="rounded-xl border border-red-100 bg-surface py-12 text-center">
               <p className="text-sm text-red-500">{error}</p>
 
               <button
                 onClick={() => window.location.reload()}
-                className="mt-3 text-sm font-semibold text-[#315efb]"
+                className="mt-3 text-sm font-semibold text-primary"
               >
                 Try again
               </button>
             </div>
           ) : filteredUsers.length === 0 ? (
-            <div className="rounded-xl border border-gray-200 bg-white px-4 py-16 text-center">
+            <div className="rounded-xl border border-gray-200 bg-surface px-4 py-16 text-center">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-gray-100 text-gray-400">
                 <UserRound size={26} />
               </div>
@@ -181,7 +181,7 @@ const ExplorePeople = () => {
                 return (
                   <div
                     key={userId}
-                    className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition hover:shadow-md"
+                    className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-surface p-4 shadow-sm transition hover:shadow-md"
                   >
                     <Link to={`/profile/${userId}`} className="shrink-0">
                       <img
@@ -197,7 +197,7 @@ const ExplorePeople = () => {
                     <div className="min-w-0 flex-1">
                       <Link
                         to={`/profile/${userId}`}
-                        className="block truncate text-sm font-semibold text-gray-900 hover:text-[#315efb]"
+                        className="block truncate text-sm font-semibold text-gray-900 hover:text-primary"
                       >
                         {person.username || "Unknown user"}
                       </Link>
@@ -208,7 +208,7 @@ const ExplorePeople = () => {
 
                       <Link
                         to={`/profile/${userId}`}
-                        className="mt-2 inline-block text-xs font-medium text-[#315efb] hover:underline"
+                        className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
                       >
                         View profile
                       </Link>
@@ -220,7 +220,7 @@ const ExplorePeople = () => {
                       className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition ${
                         isFollowing
                           ? "cursor-default bg-gray-100 text-gray-500"
-                          : "bg-[#315efb] text-white hover:bg-blue-700"
+                          : "bg-primary text-on-primary hover:bg-blue-700"
                       }`}
                     >
                       {isFollowLoading

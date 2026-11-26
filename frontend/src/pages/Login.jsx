@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import logo from "../assets/logo.png";
+import ThemeLogo from "../components/ThemeLogo";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -43,19 +43,11 @@ const Login = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#fafafa] px-4 py-10">
-      <div className="w-full max-w-[420px] rounded-2xl border border-gray-200 bg-white p-7 shadow-sm sm:p-10">
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+      <div className="w-full max-w-[420px] rounded-2xl border border-gray-200 bg-surface p-7 shadow-sm sm:p-10">
         {/* Logo */}
         <Link to="/" className="mb-8 flex items-center justify-center gap-3">
-          <img
-            src={logo}
-            alt="Baatein logo"
-            className="h-12 w-12 object-contain"
-          />
-
-          <span className="text-3xl font-bold tracking-tight text-gray-900">
-            baatein<span className="text-[#315efb]">.</span>
-          </span>
+          <ThemeLogo className="h-10 w-auto" alt="Baatein logo" />
         </Link>
 
         {/* Heading */}
@@ -92,7 +84,7 @@ const Login = () => {
               value={formData.email}
               onChange={handleChange}
               required
-              className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#315efb] focus:ring-2 focus:ring-blue-100"
+              className="w-full rounded-xl border border-gray-200 bg-surface px-4 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-primary focus:ring-2 focus:ring-blue-100"
             />
           </div>
 
@@ -113,7 +105,7 @@ const Login = () => {
                 value={formData.password}
                 onChange={handleChange}
                 required
-                className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 pr-12 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#315efb] focus:ring-2 focus:ring-blue-100"
+                className="w-full rounded-xl border border-gray-200 bg-surface px-4 py-3 pr-12 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-primary focus:ring-2 focus:ring-blue-100"
               />
 
               <button
@@ -130,7 +122,7 @@ const Login = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-[#315efb] py-3.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-xl bg-primary py-3.5 text-sm font-semibold text-on-primary transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? "Logging in..." : "Login"}
           </button>
@@ -141,7 +133,7 @@ const Login = () => {
           Don't have an account?{" "}
           <Link
             to="/signup"
-            className="font-semibold text-[#315efb] hover:underline"
+            className="font-semibold text-primary hover:underline"
           >
             Sign up
           </Link>

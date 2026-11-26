@@ -129,7 +129,7 @@ export default function StoriesBar() {
 
   return (
     <>
-      <section className="mb-4 rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:mb-6 sm:p-5">
+      <section className="mb-4 rounded-xl border border-gray-200 bg-surface p-3 shadow-sm sm:mb-6 sm:p-5">
         {/* Heading */}
         <div className="mb-4 flex items-center justify-between sm:mb-5">
           <div>
@@ -161,7 +161,7 @@ export default function StoriesBar() {
                 aria-label={
                   myStory ? "View your story" : "Your profile picture"
                 }
-                className="h-full w-full rounded-full bg-white p-[3px]"
+                className="h-full w-full rounded-full bg-surface p-[3px]"
               >
                 <img
                   src={
@@ -175,7 +175,7 @@ export default function StoriesBar() {
 
               {/* Add another story */}
               <label
-                className={`absolute bottom-0 right-0 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-[#315efb] text-white ${
+                className={`absolute bottom-0 right-0 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border-2 border-surface bg-primary text-on-primary ${
                   uploading ? "cursor-wait" : ""
                 }`}
                 title="Add another story"
@@ -220,7 +220,7 @@ export default function StoriesBar() {
                       : "bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600"
                   }`}
                 >
-                  <div className="h-full w-full rounded-full bg-white p-[3px]">
+                  <div className="h-full w-full rounded-full bg-surface p-[3px]">
                     <img
                       src={
                         story.user?.profilePicture ||
