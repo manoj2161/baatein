@@ -26,6 +26,7 @@ import {
   getNotifications,
   markNotificationAsRead,
   markAllNotificationsAsRead,
+  respondToFollowRequest,
 } from "../../services/notificationService";
 
 export default function NotificationsScreen() {
@@ -36,6 +37,8 @@ export default function NotificationsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
   const [error, setError] = useState("");
+  const [respondingTo, setRespondingTo] = useState<string | null>(null);
+  const [handledRequests, setHandledRequests] = useState<Set<string>>(new Set());
 
   const unreadCount = notifications.filter(
     (notification) => !notification.isRead,
@@ -121,6 +124,8 @@ export default function NotificationsScreen() {
         return "commented on your post";
       case "follow":
         return "started following you";
+      case "follow_request":
+        return "requested to follow you";
       default:
         return "interacted with you";
     }
@@ -134,6 +139,8 @@ export default function NotificationsScreen() {
         return <MessageCircle size={17} color="#315EFB" />;
       case "follow":
         return <UserPlus size={17} color="#16A36A" />;
+      case "follow_request":
+        return <UserPlus size={17} color="#315EFB" />;
       default:
         return <Bell size={17} color="#777777" />;
     }
@@ -157,8 +164,30 @@ export default function NotificationsScreen() {
     return new Date(date).toLocaleDateString();
   };
 
+  const handleFollowRequest = async (notification: AppNotification, action: "accept" | "reject") => {
+    if (respondingTo) return;
+    try {
+      setRespondingTo(notification._id);
+      await respondToFollowRequest(notification.sender._id, action);
+      setHandledRequests((current) => new Set(current).add(notification._id));
+      setNotifications((current) =>
+        current.map((entry) =>
+          entry._id === notification._id ? { ...entry, isRead: true } : entry,
+        ),
+      );
+      await markNotificationAsRead(notification._id).catch(() => undefined);
+    } catch (err: any) {
+      console.error("Follow request response error:", err);
+      showCustomAlert("Error", err?.response?.data?.message || "Unable to update follow request.");
+    } finally {
+      setRespondingTo(null);
+    }
+  };
+
   const renderNotification = ({ item }: { item: AppNotification }) => {
     const senderName = item.sender?.username || "Someone";
+    const isFollowRequest = item.type === "follow_request";
+    const requestHandled = handledRequests.has(item._id);
 
     return (
       <Pressable
@@ -192,6 +221,30 @@ export default function NotificationsScreen() {
           </Text>
 
           <Text style={styles.timeText}>{getTimeAgo(item.createdAt)}</Text>
+          {isFollowRequest && (
+            requestHandled ? (
+              <Text style={styles.requestHandledText}>Request {"updated"}</Text>
+            ) : (
+              <View style={styles.requestActions}>
+                <Pressable
+                  style={styles.acceptRequestButton}
+                  onPress={() => handleFollowRequest(item, "accept")}
+                  disabled={respondingTo !== null}
+                >
+                  {respondingTo === item._id ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : <Text style={styles.acceptRequestText}>Confirm</Text>}
+                </Pressable>
+                <Pressable
+                  style={styles.rejectRequestButton}
+                  onPress={() => handleFollowRequest(item, "reject")}
+                  disabled={respondingTo !== null}
+                >
+                  <Text style={styles.rejectRequestText}>Delete</Text>
+                </Pressable>
+              </View>
+            )
+          )}
         </View>
 
         {item.post?.mediaUrl ? (
@@ -283,7 +336,7 @@ export default function NotificationsScreen() {
               </View>
               <Text style={styles.emptyTitle}>No notifications yet</Text>
               <Text style={styles.emptySubtitle}>
-                When someone likes, comments on, or follows you, you'll see it
+                When someone likes, comments, follows you, or requests to follow you, you'll see it
                 here.
               </Text>
             </View>
@@ -396,6 +449,46 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     paddingRight: 8,
+  },
+  requestActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    marginTop: 10,
+  },
+  acceptRequestButton: {
+    minWidth: 88,
+    height: 32,
+    borderRadius: 7,
+    backgroundColor: "#315EFB",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 12,
+  },
+  acceptRequestText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  rejectRequestButton: {
+    minWidth: 76,
+    height: 32,
+    borderRadius: 7,
+    backgroundColor: "#F1F1F1",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 12,
+  },
+  rejectRequestText: {
+    color: "#444444",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  requestHandledText: {
+    color: "#777777",
+    fontSize: 11,
+    marginTop: 8,
+    fontWeight: "600",
   },
   notificationText: {
     fontSize: 13,

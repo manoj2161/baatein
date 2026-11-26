@@ -48,6 +48,18 @@ export const followUser = async (req, res) => {
       }
       targetUser.followRequests.addToSet(currentUserId);
       await targetUser.save();
+
+      // Notify the private account owner that someone requested to follow them.
+      createNotification({
+        recipient: targetUserId,
+        sender: currentUserId,
+        type: "follow_request",
+        message: "requested to follow you",
+        io: req.app.get("io"),
+      }).catch((error) => {
+        console.error("Follow request notification error:", error);
+      });
+
       return res.status(202).json({ message: "Follow request sent.", requested: true });
     }
 

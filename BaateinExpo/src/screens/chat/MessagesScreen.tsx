@@ -13,7 +13,7 @@ import {
   Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation } from "expo-router";
+import { useNavigation, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import {
   ArrowLeft,
@@ -82,6 +82,8 @@ const formatTime = (dateValue: any) => {
 };
 
 export default function MessagesScreen() {
+  const { userId: targetUserId, username: targetUsername, profilePicture: targetProfilePicture } = useLocalSearchParams<{ userId?: string; username?: string; profilePicture?: string }>();
+  const openedTargetRef = useRef("");
   const { user, socket, onlineUsers, unreadCounts } = useAuth();
   const navigation = useNavigation();
   const currentUserId = String(user?._id || "");
@@ -252,6 +254,17 @@ export default function MessagesScreen() {
       );
     }
   };
+
+  useEffect(() => {
+    const targetId = targetUserId ? String(targetUserId) : "";
+    if (!targetId || openedTargetRef.current === targetId) return;
+    openedTargetRef.current = targetId;
+    startConversation({
+      _id: targetId,
+      username: targetUsername ? String(targetUsername) : "User",
+      profilePicture: targetProfilePicture ? String(targetProfilePicture) : "",
+    });
+  }, [targetUserId, targetUsername, targetProfilePicture]);
 
   const closeConversation = () => {
     Keyboard.dismiss();

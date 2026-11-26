@@ -14,7 +14,7 @@ export interface NotificationPost {
 export interface AppNotification {
   _id: string;
   sender: NotificationSender;
-  type: "like" | "comment" | "follow";
+  type: "like" | "comment" | "follow" | "follow_request";
   post?: NotificationPost | null;
   message: string;
   isRead: boolean;
@@ -35,5 +35,11 @@ export const markNotificationAsRead = async (notificationId: string) => {
 export const markAllNotificationsAsRead = async () => {
   const response = await api.put("/notifications/read-all");
 
+  return response.data;
+};
+
+
+export const respondToFollowRequest = async (requesterId: string, action: "accept" | "reject") => {
+  const response = await api.patch(`/users/requests/${requesterId}`, { action });
   return response.data;
 };

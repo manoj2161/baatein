@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   RefreshControl,
   Share,
+  Modal,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
@@ -19,6 +20,9 @@ import {
   MessageCircle,
   UserRound,
   Share2,
+  MoreVertical,
+  X,
+  ShieldBan,
 } from "lucide-react-native";
 
 import { useAuth } from "../../context/AuthContext";
@@ -27,7 +31,11 @@ import {
   getUserPosts,
   followUser,
   unfollowUser,
+  getFollowList,
 } from "../../services/profileService";
+import { createConversation } from "../../services/messageService";
+import api from "../../services/api";
+import { showCustomAlert } from "../../components/custom-alert";
 
 interface PublicUser {
   _id: string;
@@ -114,6 +122,12 @@ export default function PublicProfileScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
   const [isFollowing, setIsFollowing] = useState(false);
+  const [followRequested, setFollowRequested] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
+  const [menuLoading, setMenuLoading] = useState(false);
+  const [followListType, setFollowListType] = useState<"followers" | "following" | null>(null);
+  const [followList, setFollowList] = useState<PublicUser[]>([]);
+  const [followListLoading, setFollowListLoading] = useState(false);
   const [error, setError] = useState("");
 
   const loadProfile = useCallback(async () => {
@@ -203,23 +217,86 @@ export default function PublicProfileScreen() {
             : previous,
         );
       } else {
-        await followUser(userId);
-        setIsFollowing(true);
-
-        setProfile((previous) =>
-          previous
-            ? {
-                ...previous,
-                followers: [...(previous.followers || []), (user as any)?._id],
-              }
-            : previous,
-        );
+        const result = await followUser(userId);
+        if (result?.requested) {
+          setFollowRequested(true);
+        } else {
+          setIsFollowing(true);
+          setFollowRequested(false);
+          setProfile((previous) =>
+            previous
+              ? {
+                  ...previous,
+                  followers: [...(previous.followers || []), (user as any)?._id],
+                }
+              : previous,
+          );
+        }
       }
     } catch (err: any) {
       console.error("Follow status update error:", err);
     } finally {
       setFollowLoading(false);
     }
+  };
+
+  const openFollowList = async (type: "followers" | "following") => {
+    setFollowListType(type);
+    setFollowList([]);
+    setFollowListLoading(true);
+    try {
+      const users = await getFollowList(userId, type);
+      setFollowList(Array.isArray(users) ? users : []);
+    } catch (err: any) {
+      setFollowListType(null);
+      showCustomAlert(
+        "Unable to load list",
+        err?.response?.data?.message || `Unable to load ${type}.`,
+      );
+    } finally {
+      setFollowListLoading(false);
+    }
+  };
+
+  const handleMessage = async () => {
+    if (!profile || !userId || menuLoading) return;
+    try {
+      setMenuLoading(true);
+      setShowMenu(false);
+      await createConversation(userId);
+      router.push({ pathname: "/(tabs)/messages", params: { userId, username: profile.username || "", profilePicture: profile.profilePicture || "" } });
+    } catch (err: any) {
+      showCustomAlert("Message", err?.response?.data?.message || "Unable to start this conversation.");
+    } finally {
+      setMenuLoading(false);
+    }
+  };
+
+  const handleBlock = () => {
+    setShowMenu(false);
+    showCustomAlert(
+      "Block account",
+      `Block @${profile?.username || "this user"}? They will no longer be able to interact with you.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Block",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              setMenuLoading(true);
+              await api.post(`/users/${userId}/block`);
+              showCustomAlert("Account blocked", `@${profile?.username || "User"} has been blocked.`);
+              router.back();
+            } catch (err: any) {
+              showCustomAlert("Unable to block", err?.response?.data?.message || "Please try again.");
+            } finally {
+              setMenuLoading(false);
+            }
+          },
+        },
+      ],
+    );
   };
 
   if (loading) {
@@ -266,9 +343,15 @@ export default function PublicProfileScreen() {
           {profile.username ? `@${profile.username}` : "Profile"}
         </Text>
 
-        <Pressable onPress={handleShareProfile} style={styles.shareButton}>
-          <Share2 size={19} color="#315EFB" />
-        </Pressable>
+        {!isOwnProfile ? (
+          <Pressable onPress={() => setShowMenu(true)} style={styles.shareButton}>
+            <MoreVertical size={22} color="#222222" />
+          </Pressable>
+        ) : (
+          <Pressable onPress={handleShareProfile} style={styles.shareButton}>
+            <Share2 size={19} color="#315EFB" />
+          </Pressable>
+        )}
       </View>
 
       <ScrollView
@@ -310,19 +393,15 @@ export default function PublicProfileScreen() {
                 <Text style={styles.statLabel}>Posts</Text>
               </View>
 
-              <View style={styles.stat}>
-                <Text style={styles.statNumber}>
-                  {profile.followers?.length || 0}
-                </Text>
+              <Pressable style={styles.stat} onPress={() => openFollowList("followers")}>
+                <Text style={styles.statNumber}>{profile.followers?.length || 0}</Text>
                 <Text style={styles.statLabel}>Followers</Text>
-              </View>
+              </Pressable>
 
-              <View style={styles.stat}>
-                <Text style={styles.statNumber}>
-                  {profile.following?.length || 0}
-                </Text>
+              <Pressable style={styles.stat} onPress={() => openFollowList("following")}>
+                <Text style={styles.statNumber}>{profile.following?.length || 0}</Text>
                 <Text style={styles.statLabel}>Following</Text>
-              </View>
+              </Pressable>
             </View>
           </View>
         </View>
@@ -357,7 +436,7 @@ export default function PublicProfileScreen() {
                     isFollowing && styles.followingButtonText,
                   ]}
                 >
-                  {isFollowing ? "Following" : "Follow"}
+                  {isFollowing ? "Following" : followRequested ? "Requested" : "Follow"}
                 </Text>
               )}
             </Pressable>
@@ -437,6 +516,60 @@ export default function PublicProfileScreen() {
           </View>
         )}
       </ScrollView>
+
+      <Modal visible={showMenu} transparent animationType="fade" onRequestClose={() => setShowMenu(false)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setShowMenu(false)}>
+          <Pressable style={styles.menuSheet} onPress={() => {}}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.menuTitle}>@{profile.username}</Text>
+            <Pressable style={styles.menuItem} onPress={handleMessage}>
+              <MessageCircle size={20} color="#222222" />
+              <Text style={styles.menuItemText}>Message</Text>
+            </Pressable>
+            <Pressable style={styles.menuItem} onPress={() => { setShowMenu(false); handleShareProfile(); }}>
+              <Share2 size={20} color="#222222" />
+              <Text style={styles.menuItemText}>Share Profile</Text>
+            </Pressable>
+            <Pressable style={styles.menuItem} onPress={handleBlock}>
+              <ShieldBan size={20} color="#E04444" />
+              <Text style={[styles.menuItemText, styles.dangerText]}>Block</Text>
+            </Pressable>
+            <Pressable style={styles.menuCancel} onPress={() => setShowMenu(false)}>
+              <Text style={styles.menuCancelText}>Cancel</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal visible={!!followListType} transparent animationType="slide" onRequestClose={() => setFollowListType(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.followListSheet}>
+            <View style={styles.followListHeader}>
+              <Text style={styles.followListTitle}>{followListType === "followers" ? "Followers" : "Following"}</Text>
+              <Pressable onPress={() => setFollowListType(null)} style={styles.closeButton}>
+                <X size={22} color="#222222" />
+              </Pressable>
+            </View>
+            {followListLoading ? (
+              <View style={styles.listLoading}><ActivityIndicator color="#315EFB" size="large" /></View>
+            ) : followList.length === 0 ? (
+              <View style={styles.listLoading}><Text style={styles.emptyDescription}>No {followListType} to show.</Text></View>
+            ) : (
+              <ScrollView showsVerticalScrollIndicator={false}>
+                {followList.map((person) => (
+                  <Pressable key={person._id} style={styles.followListUser} onPress={() => { setFollowListType(null); router.push({ pathname: "/user/[userId]", params: { userId: person._id } }); }}>
+                    {person.profilePicture ? <Image source={{ uri: person.profilePicture }} style={styles.listAvatar} /> : <View style={styles.listAvatarPlaceholder}><UserRound size={21} color="#777777" /></View>}
+                    <View style={styles.listUserInfo}>
+                      <Text style={styles.listFullName} numberOfLines={1}>{person.fullName || person.username}</Text>
+                      <Text style={styles.listUsername} numberOfLines={1}>@{person.username}</Text>
+                    </View>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            )}
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -667,6 +800,79 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     marginTop: 7,
   },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.38)",
+    justifyContent: "flex-end",
+  },
+  menuSheet: {
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 28,
+  },
+  modalHandle: {
+    alignSelf: "center",
+    width: 38,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#D5D5D5",
+    marginBottom: 16,
+  },
+  menuTitle: {
+    color: "#777777",
+    fontSize: 12,
+    fontWeight: "600",
+    paddingBottom: 10,
+  },
+  menuItem: {
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F1F1F1",
+  },
+  menuItemText: { color: "#222222", fontSize: 15, fontWeight: "600" },
+  dangerText: { color: "#E04444" },
+  menuCancel: {
+    marginTop: 14,
+    height: 46,
+    borderRadius: 10,
+    backgroundColor: "#F2F2F2",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  menuCancelText: { color: "#222222", fontWeight: "700", fontSize: 14 },
+  followListSheet: {
+    height: "72%",
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 18,
+    paddingTop: 16,
+    paddingBottom: 24,
+  },
+  followListHeader: {
+    height: 42,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderBottomWidth: 1,
+    borderBottomColor: "#EEEEEE",
+    marginBottom: 8,
+  },
+  followListTitle: { color: "#222222", fontSize: 17, fontWeight: "800" },
+  closeButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  listLoading: { flex: 1, minHeight: 150, alignItems: "center", justifyContent: "center" },
+  followListUser: { minHeight: 66, flexDirection: "row", alignItems: "center", gap: 12, borderBottomWidth: 1, borderBottomColor: "#F2F2F2" },
+  listAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#EEEEEE" },
+  listAvatarPlaceholder: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#F1F1F1", alignItems: "center", justifyContent: "center" },
+  listUserInfo: { flex: 1, gap: 3 },
+  listFullName: { color: "#222222", fontSize: 13, fontWeight: "700" },
+  listUsername: { color: "#888888", fontSize: 12 },
   center: {
     flex: 1,
     alignItems: "center",
