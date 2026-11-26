@@ -93,7 +93,11 @@ export const getFeed = async (req, res) => {
 // GET DISCOVER POSTS
 export const getDiscoverPosts = async (req, res) => {
   try {
-    const posts = await Post.find()
+    const privateOwners = await User.find({ "privacySettings.privateAccount": true }).select("_id followers");
+    const hiddenOwnerIds = privateOwners
+      .filter((owner) => owner._id.toString() !== req.user._id.toString() && !owner.followers.some((id) => id.toString() === req.user._id.toString()))
+      .map((owner) => owner._id);
+    const posts = await Post.find({ user: { $nin: hiddenOwnerIds } })
       .populate("user", "username profilePicture")
       .populate("comments.user", "username profilePicture")
       .sort({ createdAt: -1 })
@@ -114,6 +118,13 @@ export const getDiscoverPosts = async (req, res) => {
 // GET POSTS BY USER
 export const getUserPosts = async (req, res) => {
   try {
+    const owner = await User.findById(req.params.userId).select("followers privacySettings");
+    if (!owner) return res.status(404).json({ message: "User not found." });
+    const isOwner = owner._id.toString() === req.user._id.toString();
+    const isFollower = owner.followers.some((id) => id.toString() === req.user._id.toString());
+    if (owner.privacySettings?.privateAccount && !isOwner && !isFollower) {
+      return res.status(403).json({ message: "This account is private." });
+    }
     const posts = await Post.find({
       user: req.params.userId,
     })
@@ -224,6 +235,19 @@ export const addComment = async (req, res) => {
       return res.status(404).json({
         message: "Post not found",
       });
+    }
+
+    const postOwner = await User.findById(post.user).select("followers privacySettings hiddenWords");
+    if (!postOwner) return res.status(404).json({ message: "Post owner not found." });
+    const isOwner = postOwner._id.toString() === req.user._id.toString();
+    const isFollower = (postOwner.followers || []).some((id) => id.toString() === req.user._id.toString());
+    const commentRule = postOwner.privacySettings?.whoCanComment || "everyone";
+    if (!isOwner && (commentRule === "nobody" || (commentRule === "followers" && !isFollower))) {
+      return res.status(403).json({ message: "This user is not accepting comments from your account." });
+    }
+    const lowerComment = text.toLowerCase();
+    if ((postOwner.hiddenWords || []).some((word) => word && lowerComment.includes(word.toLowerCase()))) {
+      return res.status(400).json({ message: "Your comment contains a word that is filtered by this user." });
     }
 
     let parent = null;

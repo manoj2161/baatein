@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   Image,
   Modal,
@@ -20,6 +19,7 @@ import {
   Eye,
   Clock,
 } from "lucide-react-native";
+import { showCustomAlert } from "../custom-alert";
 
 import { useAuth } from "../../context/AuthContext";
 import {
@@ -181,7 +181,7 @@ export default function StoryViewer({
   };
 
   const handleDelete = () => {
-    Alert.alert("Delete story", "Are you sure you want to delete this story?", [
+    showCustomAlert("Delete story", "Are you sure you want to delete this story?", [
       {
         text: "Cancel",
         style: "cancel",
@@ -195,7 +195,7 @@ export default function StoryViewer({
             await deleteStory(story._id);
             onDelete(story._id);
           } catch (error: any) {
-            Alert.alert(
+            showCustomAlert(
               "Error",
               error.response?.data?.message || "Unable to delete this story.",
             );

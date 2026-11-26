@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Image,
   Keyboard,
@@ -25,6 +24,7 @@ import {
   Send,
   Video,
 } from "lucide-react-native";
+import { showCustomAlert } from "../../components/custom-alert";
 
 import { useAuth } from "../../context/AuthContext";
 import {
@@ -152,7 +152,7 @@ export default function MessagesScreen() {
       setConversations(active);
       setArchivedConversations(archived);
     } catch (error: any) {
-      Alert.alert(
+      showCustomAlert(
         "Messages",
         error.response?.data?.message || "Unable to load conversations.",
       );
@@ -223,7 +223,7 @@ export default function MessagesScreen() {
         ),
       );
     } catch (error: any) {
-      Alert.alert(
+      showCustomAlert(
         "Messages",
         error.response?.data?.message || "Unable to load messages.",
       );
@@ -246,7 +246,7 @@ export default function MessagesScreen() {
       await loadConversations();
       await openConversation(conversation, person);
     } catch (error: any) {
-      Alert.alert(
+      showCustomAlert(
         "Messages",
         error.response?.data?.message || "Unable to start conversation.",
       );
@@ -389,7 +389,7 @@ export default function MessagesScreen() {
     } catch (error: any) {
       setMessageText(text);
 
-      Alert.alert(
+      showCustomAlert(
         "Message failed",
         error.response?.data?.message || "Unable to send message.",
       );
@@ -406,7 +406,7 @@ export default function MessagesScreen() {
         await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (!permission.granted) {
-        Alert.alert(
+        showCustomAlert(
           "Permission required",
           "Allow photo library access to attach media.",
         );
@@ -436,7 +436,7 @@ export default function MessagesScreen() {
       loadConversations();
       scrollToLatest();
     } catch (error: any) {
-      Alert.alert(
+      showCustomAlert(
         "Upload failed",
         error.response?.data?.message || "Unable to send attachment.",
       );
@@ -461,7 +461,7 @@ export default function MessagesScreen() {
         closeConversation();
       }
     } catch (error: any) {
-      Alert.alert(
+      showCustomAlert(
         "Messages",
         error.response?.data?.message || "Unable to update conversation.",
       );
@@ -469,7 +469,7 @@ export default function MessagesScreen() {
   };
 
   const handleDeleteConversation = (conversation: AnyObject) => {
-    Alert.alert(
+    showCustomAlert(
       "Delete conversation",
       "Are you sure you want to delete this conversation?",
       [
@@ -487,7 +487,7 @@ export default function MessagesScreen() {
 
               await loadConversations();
             } catch (error: any) {
-              Alert.alert(
+              showCustomAlert(
                 "Error",
                 error.response?.data?.message ||
                   "Unable to delete conversation.",
@@ -655,7 +655,7 @@ export default function MessagesScreen() {
       <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
         <KeyboardAvoidingView
           style={styles.chatContainer}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
           keyboardVerticalOffset={0}
         >
           <View style={styles.chatHeader}>

@@ -24,6 +24,17 @@ const storySchema = new mongoose.Schema(
       required: true,
     },
 
+    audience: {
+      type: String,
+      enum: ["followers", "closeFriends"],
+      default: "followers",
+    },
+
+    hiddenFrom: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    }],
+
     viewers: [
       {
         user: {

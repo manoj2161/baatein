@@ -20,6 +20,7 @@ import storyRoutes from "./routes/storyRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import messageRoutes from "./routes/messageRoutes.js";
 import unsentRoutes from "./routes/unsentRoutes.js";
+import privacyRoutes from "./routes/privacyRoutes.js";
 
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
@@ -70,8 +71,9 @@ app.set("io", io);
 
 // API ROUTES
 app.use("/api/auth", authRoutes);
-app.use("/api/users", userRoutes);
 app.use("/api/users", followRoutes);
+app.use("/api/users", userRoutes);
+app.use("/api/privacy", privacyRoutes);
 
 // POSTS
 app.use("/api/posts", postRoutes);

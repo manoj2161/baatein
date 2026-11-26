@@ -34,12 +34,20 @@ export const createStory = async (req, res) => {
     }
 
     const uploaded = await uploadToCloudinary(req.file);
+    const audience = req.body?.audience === "closeFriends" ? "closeFriends" : "followers";
+    let hiddenFrom = req.body?.hiddenFrom || [];
+    if (typeof hiddenFrom === "string") {
+      try { hiddenFrom = JSON.parse(hiddenFrom); } catch { hiddenFrom = []; }
+    }
+    if (!Array.isArray(hiddenFrom)) hiddenFrom = [];
 
     const story = await Story.create({
       user: req.user._id,
       mediaUrl: uploaded.secure_url,
       mediaType: req.file.mimetype.startsWith("video/") ? "video" : "image",
       publicId: uploaded.public_id,
+      audience,
+      hiddenFrom,
     });
 
     await story.populate("user", "username profilePicture");
@@ -60,7 +68,7 @@ export const createStory = async (req, res) => {
 // GET STORIES FROM FOLLOWED USERS AND YOURSELF
 export const getStories = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).select("following");
+    const user = await User.findById(req.user._id).select("following closeFriends");
 
     if (!user) {
       return res.status(404).json({
@@ -68,18 +76,32 @@ export const getStories = async (req, res) => {
       });
     }
 
-    const userIds = [req.user._id, ...user.following];
+    const userIds = [...new Set([
+      req.user._id.toString(),
+      ...user.following.map((id) => id.toString()),
+      ...(user.closeFriends || []).map((id) => id.toString()),
+    ])];
 
     const stories = await Story.find({
       user: { $in: userIds },
       expiresAt: { $gt: new Date() },
     })
-      .populate("user", "username profilePicture")
+      .populate("user", "username profilePicture closeFriends followers privacySettings")
       .sort({ createdAt: 1 });
 
     const currentUserId = req.user._id.toString();
 
-    const formattedStories = stories.map((story) => {
+    const visibleStories = stories.filter((story) => {
+      const owner = story.user;
+      if (!owner) return false;
+      if ((story.hiddenFrom || []).some((id) => id.toString() === currentUserId)) return false;
+      if (story.audience === "closeFriends") {
+        return (owner.closeFriends || []).some((id) => id.toString() === currentUserId);
+      }
+      return true;
+    });
+
+    const formattedStories = visibleStories.map((story) => {
       const isOwner = story.user?._id?.toString() === currentUserId;
 
       const uniqueViewers = new Map();
@@ -101,8 +123,15 @@ export const getStories = async (req, res) => {
 
       const isViewed = uniqueViewers.has(currentUserId);
 
+      const storyData = story.toObject();
+      storyData.user = {
+        _id: story.user._id,
+        username: story.user.username,
+        profilePicture: story.user.profilePicture,
+      };
+      delete storyData.hiddenFrom;
       return {
-        ...story.toObject(),
+        ...storyData,
         isViewed: isOwner ? true : isViewed,
         viewersCount: isOwner ? uniqueViewers.size : undefined,
         viewers: undefined,
@@ -136,6 +165,13 @@ export const viewStory = async (req, res) => {
     }
 
     const viewerId = req.user._id.toString();
+    const owner = await User.findById(story.user).select("closeFriends followers");
+    if ((story.hiddenFrom || []).some((id) => id.toString() === viewerId)) {
+      return res.status(404).json({ message: "Story not found." });
+    }
+    if (story.audience === "closeFriends" && !owner?.closeFriends?.some((id) => id.toString() === viewerId)) {
+      return res.status(403).json({ message: "This story is for close friends only." });
+    }
 
     if (story.user.toString() === viewerId) {
       return res.status(200).json({

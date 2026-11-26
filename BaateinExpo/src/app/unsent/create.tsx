@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ArrowLeft, Check, Lock, Users, Globe } from "lucide-react-native";
 import axios from "axios";
+import { showCustomAlert } from "../../components/custom-alert";
 
 import {
   createUnsent,
@@ -43,12 +43,12 @@ export default function CreateUnsentScreen() {
 
   const handlePublish = async () => {
     if (!content.trim()) {
-      Alert.alert("Empty message", "Please write something first.");
+      showCustomAlert("Empty message", "Please write something first.");
       return;
     }
 
     if (content.trim().length > 5000) {
-      Alert.alert(
+      showCustomAlert(
         "Message too long",
         "Your message cannot exceed 5000 characters.",
       );
@@ -64,7 +64,7 @@ export default function CreateUnsentScreen() {
         visibility,
       });
 
-      Alert.alert("Published", "Your words have found their place.", [
+      showCustomAlert("Published", "Your words have found their place.", [
         {
           text: "Continue",
           onPress: () => router.replace("/(tabs)/unsent"),
@@ -78,7 +78,7 @@ export default function CreateUnsentScreen() {
           "Unable to publish your message. Please try again."
         : "Something went wrong. Please try again.";
 
-      Alert.alert("Publishing failed", message);
+      showCustomAlert("Publishing failed", message);
     } finally {
       setLoading(false);
     }

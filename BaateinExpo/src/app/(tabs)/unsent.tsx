@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Pressable,
   RefreshControl,
@@ -20,6 +19,7 @@ import {
   Trash2,
 } from "lucide-react-native";
 import axios from "axios";
+import { showCustomAlert } from "../../components/custom-alert";
 
 import {
   getUnsentFeed,
@@ -104,7 +104,7 @@ export default function UnsentScreen() {
         ? err.response?.data?.message || "Unable to update your reaction."
         : "Something went wrong. Please try again.";
 
-      Alert.alert("Reaction failed", message);
+      showCustomAlert("Reaction failed", message);
     } finally {
       setReactingIds((previous) => previous.filter((id) => id !== unsentId));
     }
@@ -115,7 +115,7 @@ export default function UnsentScreen() {
 
     if (!isOwnPost || deletingIds.includes(unsentId)) return;
 
-    Alert.alert(
+    showCustomAlert(
       "Delete Unsent",
       "Are you sure you want to permanently delete this message and its replies?",
       [
@@ -147,7 +147,7 @@ export default function UnsentScreen() {
                   "Unable to delete this message."
                 : "Something went wrong. Please try again.";
 
-              Alert.alert("Delete failed", message);
+              showCustomAlert("Delete failed", message);
             } finally {
               setDeletingIds((previous) =>
                 previous.filter((id) => id !== unsentId),

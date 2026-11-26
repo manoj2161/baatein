@@ -5,7 +5,6 @@ import {
   TextInput,
   Pressable,
   StyleSheet,
-  Alert,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
@@ -14,6 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ArrowLeft, Mail, LockKeyhole, Send } from "lucide-react-native";
+import { showCustomAlert } from "../components/custom-alert";
 
 import { useAuth } from "../context/AuthContext";
 import { requestEmailChange } from "../services/authService";
@@ -32,7 +32,7 @@ export default function ChangeEmailScreen() {
     const email = newEmail.trim().toLowerCase();
 
     if (!email || !currentPassword.trim()) {
-      Alert.alert(
+      showCustomAlert(
         "Missing information",
         "Enter your new email and current password.",
       );
@@ -42,12 +42,12 @@ export default function ChangeEmailScreen() {
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailPattern.test(email)) {
-      Alert.alert("Invalid email", "Enter a valid email address.");
+      showCustomAlert("Invalid email", "Enter a valid email address.");
       return;
     }
 
     if (email === user?.email?.toLowerCase()) {
-      Alert.alert(
+      showCustomAlert(
         "Same email",
         "Your new email is already your current email.",
       );
@@ -68,7 +68,7 @@ export default function ChangeEmailScreen() {
         error?.response?.data?.message ||
         "Unable to request an email change. Please try again.";
 
-      Alert.alert("Email change failed", message);
+      showCustomAlert("Email change failed", message);
     } finally {
       setIsLoading(false);
     }

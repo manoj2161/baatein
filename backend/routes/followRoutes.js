@@ -7,11 +7,16 @@ import {
   unfollowUser,
   getFollowers,
   getFollowing,
+  getFollowRequests,
+  respondToFollowRequest,
 } from "../controllers/followController.js";
 
 const router = express.Router();
 
 router.use(authMiddleware);
+
+router.get("/requests", getFollowRequests);
+router.patch("/requests/:requesterId", respondToFollowRequest);
 
 // FOLLOW / UNFOLLOW
 router.put("/:userId/follow", followUser);

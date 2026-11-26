@@ -8,6 +8,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   RefreshControl,
+  Share,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
@@ -17,6 +18,7 @@ import {
   Heart,
   MessageCircle,
   UserRound,
+  Share2,
 } from "lucide-react-native";
 
 import { useAuth } from "../../context/AuthContext";
@@ -41,12 +43,64 @@ interface PublicUser {
 interface ProfilePost {
   _id: string;
   caption?: string;
-  media?: {
-    url?: string;
-    type?: string;
-  }[];
-  likes?: string[];
+  media?: any[];
+  image?: string;
+  imageUrl?: string;
+  mediaUrl?: string;
+  images?: any[];
+  likes?: any[];
   comments?: any[];
+}
+
+function getMediaDetails(post: ProfilePost) {
+  const media = Array.isArray(post.media) ? post.media[0] : post.media;
+
+  if (typeof media === "string") {
+    return {
+      url: media,
+      type: "image",
+    };
+  }
+
+  if (media && typeof media === "object") {
+    const url =
+      media.url ||
+      media.secure_url ||
+      media.uri ||
+      media.imageUrl ||
+      media.mediaUrl ||
+      media.path;
+
+    return {
+      url: typeof url === "string" ? url : "",
+      type: media.type || media.resource_type || "image",
+    };
+  }
+
+  const fallback =
+    post.imageUrl ||
+    post.image ||
+    post.mediaUrl ||
+    (Array.isArray(post.images) ? post.images[0] : "");
+
+  if (typeof fallback === "string") {
+    return {
+      url: fallback,
+      type: "image",
+    };
+  }
+
+  if (fallback && typeof fallback === "object") {
+    return {
+      url: fallback.url || fallback.secure_url || fallback.uri || "",
+      type: fallback.type || "image",
+    };
+  }
+
+  return {
+    url: "",
+    type: "image",
+  };
 }
 
 export default function PublicProfileScreen() {
@@ -63,7 +117,10 @@ export default function PublicProfileScreen() {
   const [error, setError] = useState("");
 
   const loadProfile = useCallback(async () => {
-    if (!userId) return;
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
 
     try {
       setError("");
@@ -73,18 +130,24 @@ export default function PublicProfileScreen() {
         getUserPosts(userId),
       ]);
 
+      console.log(
+        "PUBLIC PROFILE POST RESPONSE:",
+        JSON.stringify(postsResult, null, 2),
+      );
+
       setProfile(profileResult);
-      setPosts(postsResult || []);
+      setPosts(Array.isArray(postsResult) ? postsResult : []);
 
       const currentFollowing = (user as any)?.following || [];
 
       const followingIds = currentFollowing.map((item: any) =>
-        typeof item === "string" ? item : item._id,
+        typeof item === "string" ? item : item?._id,
       );
 
       setIsFollowing(followingIds.includes(userId));
     } catch (err: any) {
       console.error("Public profile loading error:", err);
+
       setError(err?.response?.data?.message || "Unable to load this profile.");
     } finally {
       setLoading(false);
@@ -103,6 +166,20 @@ export default function PublicProfileScreen() {
     await loadProfile();
   };
 
+  const handleShareProfile = async () => {
+    if (!profile) return;
+
+    try {
+      const profileUrl = `https://baatein-unsent.vercel.app/profile/${userId}`;
+
+      await Share.share({
+        message: `Check out ${profile.fullName || profile.username || "this user"} on Baatein!\n\n@${profile.username || "user"}\n${profileUrl}`,
+      });
+    } catch (err) {
+      console.error("Share profile error:", err);
+    }
+  };
+
   const handleFollowToggle = async () => {
     if (followLoading || !userId) return;
 
@@ -119,7 +196,7 @@ export default function PublicProfileScreen() {
                 ...previous,
                 followers: (previous.followers || []).filter(
                   (item: any) =>
-                    (typeof item === "string" ? item : item._id) !==
+                    (typeof item === "string" ? item : item?._id) !==
                     (user as any)?._id,
                 ),
               }
@@ -163,7 +240,10 @@ export default function PublicProfileScreen() {
           <Pressable onPress={() => router.back()} style={styles.backButton}>
             <ArrowLeft size={23} color="#222222" />
           </Pressable>
+
           <Text style={styles.headerTitle}>Profile</Text>
+
+          <View style={styles.headerSpacer} />
         </View>
 
         <View style={styles.center}>
@@ -186,13 +266,19 @@ export default function PublicProfileScreen() {
           {profile.username ? `@${profile.username}` : "Profile"}
         </Text>
 
-        <View style={styles.headerSpacer} />
+        <Pressable onPress={handleShareProfile} style={styles.shareButton}>
+          <Share2 size={19} color="#315EFB" />
+        </Pressable>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            colors={["#315EFB"]}
+          />
         }
         contentContainerStyle={styles.scrollContent}
       >
@@ -201,6 +287,9 @@ export default function PublicProfileScreen() {
             <Image
               source={{ uri: profile.profilePicture }}
               style={styles.avatar}
+              onError={() =>
+                console.log("Profile picture failed:", profile.profilePicture)
+              }
             />
           ) : (
             <View style={styles.avatarPlaceholder}>
@@ -290,7 +379,8 @@ export default function PublicProfileScreen() {
         ) : (
           <View style={styles.postsGrid}>
             {posts.map((post) => {
-              const firstMedia = post.media?.[0];
+              const firstMedia = getMediaDetails(post);
+              const isVideo = String(firstMedia.type).toLowerCase() === "video";
 
               return (
                 <Pressable
@@ -303,10 +393,14 @@ export default function PublicProfileScreen() {
                     })
                   }
                 >
-                  {firstMedia?.url ? (
+                  {firstMedia.url ? (
                     <Image
                       source={{ uri: firstMedia.url }}
                       style={styles.postImage}
+                      resizeMode="cover"
+                      onError={() =>
+                        console.log("Post image failed:", firstMedia.url)
+                      }
                     />
                   ) : (
                     <View style={styles.textPost}>
@@ -316,7 +410,7 @@ export default function PublicProfileScreen() {
                     </View>
                   )}
 
-                  {firstMedia?.type === "video" && (
+                  {isVideo && (
                     <View style={styles.videoBadge}>
                       <Text style={styles.videoBadgeText}>VIDEO</Text>
                     </View>
@@ -374,6 +468,12 @@ const styles = StyleSheet.create({
   },
   headerSpacer: {
     width: 40,
+  },
+  shareButton: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
   },
   scrollContent: {
     paddingBottom: 35,

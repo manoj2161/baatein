@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -11,6 +10,7 @@ import {
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { Plus } from "lucide-react-native";
+import { showCustomAlert } from "../custom-alert";
 
 import { useAuth } from "../../context/AuthContext";
 import { getStories, createStory } from "../../services/storyService";
@@ -75,7 +75,7 @@ export default function StoriesBar() {
         await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (!permission.granted) {
-        Alert.alert(
+        showCustomAlert(
           "Permission required",
           "Allow Baatein to access your photos and videos to upload a story.",
         );
@@ -96,7 +96,7 @@ export default function StoriesBar() {
       const asset = result.assets[0];
 
       if (asset.type !== "image" && asset.type !== "video") {
-        Alert.alert("Invalid media", "Please select a valid image or video.");
+        showCustomAlert("Invalid media", "Please select a valid image or video.");
         return;
       }
 
@@ -105,7 +105,7 @@ export default function StoriesBar() {
       await createStory(asset);
       await loadStories();
 
-      Alert.alert("Success", "Your story has been uploaded.");
+      showCustomAlert("Success", "Your story has been uploaded.");
     } catch (err: any) {
       console.error("Story upload error:", err);
 
@@ -113,7 +113,7 @@ export default function StoriesBar() {
         err.response?.data?.message ||
         "Unable to upload story. Please try again.";
 
-      Alert.alert("Upload failed", message);
+      showCustomAlert("Upload failed", message);
     } finally {
       setUploading(false);
     }

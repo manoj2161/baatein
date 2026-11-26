@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Pressable,
   StyleSheet,
@@ -20,6 +19,7 @@ import {
   CornerDownRight,
   X,
 } from "lucide-react-native";
+import { showCustomAlert } from "../custom-alert";
 
 import { useAuth } from "../../context/AuthContext";
 import { toggleLike, addComment, deletePost } from "../../services/postService";
@@ -106,7 +106,7 @@ export default function FeedPost({ post, onDelete }: FeedPostProps) {
       setLikesCount((count) => (previousLiked ? count + 1 : count - 1));
 
       console.error("Like failed:", error);
-      Alert.alert("Error", "Unable to update like.");
+      showCustomAlert("Error", "Unable to update like.");
     }
   };
 
@@ -137,7 +137,7 @@ export default function FeedPost({ post, onDelete }: FeedPostProps) {
     } catch (error: any) {
       console.error("Comment failed:", error);
 
-      Alert.alert(
+      showCustomAlert(
         "Error",
         error.response?.data?.message || "Unable to add comment.",
       );
@@ -150,7 +150,7 @@ export default function FeedPost({ post, onDelete }: FeedPostProps) {
   const handleDelete = () => {
     setMenuOpen(false);
 
-    Alert.alert("Delete post", "Are you sure you want to delete this post?", [
+    showCustomAlert("Delete post", "Are you sure you want to delete this post?", [
       {
         text: "Cancel",
         style: "cancel",
@@ -168,7 +168,7 @@ export default function FeedPost({ post, onDelete }: FeedPostProps) {
           } catch (error: any) {
             console.error("Delete failed:", error);
 
-            Alert.alert(
+            showCustomAlert(
               "Error",
               error.response?.data?.message || "Unable to delete this post.",
             );

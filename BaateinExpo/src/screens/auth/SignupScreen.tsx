@@ -9,10 +9,10 @@ import {
   Platform,
   ScrollView,
   ActivityIndicator,
-  Alert,
 } from "react-native";
 import { router } from "expo-router";
 import { useAuth } from "../../context/AuthContext";
+import { showCustomAlert } from "../../components/custom-alert";
 
 export default function SignupScreen() {
   const { signup } = useAuth();
@@ -24,12 +24,12 @@ export default function SignupScreen() {
 
   const handleSignup = async () => {
     if (!username.trim() || !email.trim() || !password) {
-      Alert.alert("Missing details", "Please fill in all fields.");
+      showCustomAlert("Missing details", "Please fill in all fields.");
       return;
     }
 
     if (password.length < 6) {
-      Alert.alert(
+      showCustomAlert(
         "Weak password",
         "Password must contain at least 6 characters.",
       );
@@ -57,7 +57,7 @@ export default function SignupScreen() {
         error.message ||
         "Unable to create your account.";
 
-      Alert.alert("Signup failed", message);
+      showCustomAlert("Signup failed", message);
     } finally {
       setIsLoading(false);
     }

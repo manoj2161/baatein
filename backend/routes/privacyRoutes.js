@@ -1,0 +1,10 @@
+import express from "express";
+import authMiddleware from "../middleware/authMiddleware.js";
+import { getPrivacySettings, updatePrivacySettings, updatePrivacyList, updateHiddenWords } from "../controllers/privacyController.js";
+const router = express.Router();
+router.use(authMiddleware);
+router.get("/", getPrivacySettings);
+router.patch("/", updatePrivacySettings);
+router.patch("/lists", updatePrivacyList);
+router.put("/hidden-words", updateHiddenWords);
+export default router;

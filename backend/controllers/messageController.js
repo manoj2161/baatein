@@ -89,6 +89,12 @@ export const createConversation = async (req, res) => {
       });
     }
 
+    const followsRecipient = (otherUser.followers || []).some((id) => id.toString() === currentUserId.toString());
+    const messageRule = otherUser.privacySettings?.whoCanMessage || "everyone";
+    if (messageRule === "nobody" || (messageRule === "followers" && !followsRecipient)) {
+      return res.status(403).json({ message: "This user is not accepting messages from your account." });
+    }
+
     let conversation = await Conversation.findOne({
       participants: {
         $all: [currentUserId, userId],
@@ -479,6 +485,13 @@ export const sendMessage = async (req, res) => {
       });
     }
 
+    const recipient = await User.findById(otherUserId).select("followers privacySettings");
+    const followsRecipient = (recipient?.followers || []).some((id) => id.toString() === currentUserId.toString());
+    const messageRule = recipient?.privacySettings?.whoCanMessage || "everyone";
+    if (messageRule === "nobody" || (messageRule === "followers" && !followsRecipient)) {
+      return res.status(403).json({ message: "This user is not accepting messages from your account." });
+    }
+
     let mediaUrl = "";
     let mediaType = "none";
 
@@ -722,6 +735,9 @@ export const markMessagesAsRead = async (req, res) => {
       });
     }
 
+    const reader = await User.findById(userId).select("privacySettings");
+    const sendReadReceipt = reader?.privacySettings?.readReceipts !== false;
+
     const unreadMessages = await Message.find({
       conversation: conversationId,
       sender: { $ne: userId },
@@ -756,17 +772,19 @@ export const markMessagesAsRead = async (req, res) => {
     const io = req.app.get("io");
 
     if (io) {
-      const senderIds = [
-        ...new Set(unreadMessages.map((message) => message.sender.toString())),
-      ];
+      if (sendReadReceipt) {
+        const senderIds = [
+          ...new Set(unreadMessages.map((message) => message.sender.toString())),
+        ];
 
-      senderIds.forEach((senderId) => {
-        io.to(senderId).emit("messagesSeen", {
-          conversationId: conversationId.toString(),
-          readerId: userId.toString(),
-          messageIds,
+        senderIds.forEach((senderId) => {
+          io.to(senderId).emit("messagesSeen", {
+            conversationId: conversationId.toString(),
+            readerId: userId.toString(),
+            messageIds,
+          });
         });
-      });
+      }
 
       io.to(userId.toString()).emit("unreadCountUpdated", {
         conversationId: conversationId.toString(),
@@ -775,9 +793,10 @@ export const markMessagesAsRead = async (req, res) => {
     }
 
     return res.status(200).json({
-      message: "Messages marked as read",
+      message: sendReadReceipt ? "Messages marked as read" : "Messages marked as read without sending receipts",
       messageIds,
       unreadCount: 0,
+      receiptsDisabled: !sendReadReceipt,
     });
   } catch (error) {
     console.error("Mark messages as read error:", error);

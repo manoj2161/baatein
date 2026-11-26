@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -15,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, Send, Trash2, MessageCircle } from "lucide-react-native";
 import axios from "axios";
+import { showCustomAlert } from "../../components/custom-alert";
 
 import {
   getUnsentReplies,
@@ -64,12 +64,12 @@ export default function UnsentRepliesScreen() {
     const trimmedContent = content.trim();
 
     if (!trimmedContent) {
-      Alert.alert("Empty reply", "Please write a reply first.");
+      showCustomAlert("Empty reply", "Please write a reply first.");
       return;
     }
 
     if (trimmedContent.length > 1000) {
-      Alert.alert("Reply too long", "Replies cannot exceed 1000 characters.");
+      showCustomAlert("Reply too long", "Replies cannot exceed 1000 characters.");
       return;
     }
 
@@ -87,14 +87,14 @@ export default function UnsentRepliesScreen() {
         ? err.response?.data?.message || "Unable to send your reply."
         : "Something went wrong. Please try again.";
 
-      Alert.alert("Reply failed", message);
+      showCustomAlert("Reply failed", message);
     } finally {
       setSending(false);
     }
   };
 
   const handleDeleteReply = (replyId: string) => {
-    Alert.alert("Delete reply", "Are you sure you want to delete this reply?", [
+    showCustomAlert("Delete reply", "Are you sure you want to delete this reply?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
@@ -110,7 +110,7 @@ export default function UnsentRepliesScreen() {
               ? err.response?.data?.message || "Unable to delete this reply."
               : "Something went wrong. Please try again.";
 
-            Alert.alert("Delete failed", message);
+            showCustomAlert("Delete failed", message);
           }
         },
       },

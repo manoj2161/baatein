@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Image,
   RefreshControl,
@@ -13,6 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { ArrowLeft, ShieldBan, UserRound } from "lucide-react-native";
+import { showCustomAlert } from "../components/custom-alert";
 
 import {
   getBlockedUsers,
@@ -39,7 +39,7 @@ export default function BlockedUsersScreen() {
       const blockedUsers = await getBlockedUsers();
       setUsers(blockedUsers);
     } catch (error: any) {
-      Alert.alert(
+      showCustomAlert(
         "Error",
         error?.response?.data?.message || "Unable to load blocked users.",
       );
@@ -56,7 +56,7 @@ export default function BlockedUsersScreen() {
   );
 
   const handleUnblock = (user: BlockedUser) => {
-    Alert.alert(
+    showCustomAlert(
       "Unblock User",
       `Are you sure you want to unblock @${user.username}?`,
       [
@@ -76,7 +76,7 @@ export default function BlockedUsersScreen() {
                 previousUsers.filter((item) => item._id !== user._id),
               );
             } catch (error: any) {
-              Alert.alert(
+              showCustomAlert(
                 "Error",
                 error?.response?.data?.message ||
                   "Unable to unblock this user.",

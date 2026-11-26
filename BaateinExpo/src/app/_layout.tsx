@@ -11,6 +11,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useColorScheme } from "react-native";
 
 import { AuthProvider, useAuth } from "../context/AuthContext";
+import { CustomAlertProvider } from "../components/custom-alert";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -49,6 +50,7 @@ function AuthNavigation() {
       <Stack.Screen name="search" />
       <Stack.Screen name="notification-center" />
       <Stack.Screen name="post/[postId]" />
+      <Stack.Screen name="privacy" />
     </Stack>
   );
 }
@@ -59,7 +61,9 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-        <AuthNavigation />
+        <CustomAlertProvider>
+          <AuthNavigation />
+        </CustomAlertProvider>
       </ThemeProvider>
     </AuthProvider>
   );

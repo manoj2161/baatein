@@ -8,7 +8,8 @@ import {
   StyleSheet,
   ActivityIndicator,
   RefreshControl,
-  Alert,
+  Modal,
+  FlatList,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
@@ -18,20 +19,75 @@ import {
   Heart,
   MessageCircle,
   Plus,
+  X,
+  UserRound,
 } from "lucide-react-native";
+import { showCustomAlert } from "../../components/custom-alert";
 
 import { useAuth } from "../../context/AuthContext";
 import { getUserPosts } from "../../services/postService";
+import { getFollowList } from "../../services/profileService";
 
 type ProfilePost = {
   _id: string;
   caption?: string;
-  media?: {
-    url?: string;
-    type?: string;
-  }[];
-  likes?: string[];
+  media?: any;
+  image?: string;
+  imageUrl?: string;
+  mediaUrl?: string;
+  images?: any[];
+  likes?: any[];
   comments?: any[];
+};
+
+type FollowUser = {
+  _id: string;
+  username?: string;
+  fullName?: string;
+  profilePicture?: string;
+};
+
+type FollowType = "followers" | "following";
+
+const getPostMedia = (post: ProfilePost) => {
+  const media = Array.isArray(post.media) ? post.media[0] : post.media;
+
+  if (typeof media === "string") {
+    return { url: media, type: "image" };
+  }
+
+  if (media && typeof media === "object") {
+    return {
+      url:
+        media.url ||
+        media.secure_url ||
+        media.uri ||
+        media.imageUrl ||
+        media.mediaUrl ||
+        media.path ||
+        "",
+      type: media.type || media.resource_type || "image",
+    };
+  }
+
+  const fallback =
+    post.imageUrl ||
+    post.image ||
+    post.mediaUrl ||
+    (Array.isArray(post.images) ? post.images[0] : "");
+
+  if (typeof fallback === "string") {
+    return { url: fallback, type: "image" };
+  }
+
+  if (fallback && typeof fallback === "object") {
+    return {
+      url: fallback.url || fallback.secure_url || fallback.uri || "",
+      type: fallback.type || "image",
+    };
+  }
+
+  return { url: "", type: "image" };
 };
 
 export default function ProfileScreen() {
@@ -42,6 +98,11 @@ export default function ProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  const [followModalVisible, setFollowModalVisible] = useState(false);
+  const [followType, setFollowType] = useState<FollowType>("followers");
+  const [followUsers, setFollowUsers] = useState<FollowUser[]>([]);
+  const [followLoading, setFollowLoading] = useState(false);
+
   const loadPosts = useCallback(async () => {
     if (!user?._id) {
       setPosts([]);
@@ -51,10 +112,10 @@ export default function ProfileScreen() {
 
     try {
       const result = await getUserPosts(user._id);
-      setPosts(result || []);
+      setPosts(Array.isArray(result) ? result : []);
     } catch (error: any) {
       console.error("Profile posts error:", error);
-      Alert.alert(
+      showCustomAlert(
         "Error",
         error?.response?.data?.message || "Unable to load your posts.",
       );
@@ -75,6 +136,29 @@ export default function ProfileScreen() {
     await loadPosts();
   };
 
+  const openFollowList = async (type: FollowType) => {
+    if (!user?._id) return;
+
+    setFollowType(type);
+    setFollowUsers([]);
+    setFollowModalVisible(true);
+    setFollowLoading(true);
+
+    try {
+      const result = await getFollowList(user._id, type);
+      setFollowUsers(Array.isArray(result) ? result : []);
+    } catch (error: any) {
+      console.error(`Unable to load ${type}:`, error);
+
+      showCustomAlert(
+        "Error",
+        error?.response?.data?.message || `Unable to load your ${type}.`,
+      );
+    } finally {
+      setFollowLoading(false);
+    }
+  };
+
   if (!user) {
     return (
       <SafeAreaView style={styles.safeArea}>
@@ -87,8 +171,27 @@ export default function ProfileScreen() {
     );
   }
 
-  const followersCount = user.followers?.length || 0;
-  const followingCount = user.following?.length || 0;
+  const renderFollowUser = ({ item }: { item: FollowUser }) => (
+    <View style={styles.followUserRow}>
+      {item.profilePicture ? (
+        <Image
+          source={{ uri: item.profilePicture }}
+          style={styles.followAvatar}
+        />
+      ) : (
+        <View style={styles.followAvatarPlaceholder}>
+          <UserRound size={22} color="#315EFB" />
+        </View>
+      )}
+
+      <View style={styles.followUserInfo}>
+        <Text style={styles.followFullName}>
+          {item.fullName || item.username || "User"}
+        </Text>
+        <Text style={styles.followUsername}>@{item.username || "user"}</Text>
+      </View>
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
@@ -106,7 +209,11 @@ export default function ProfileScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={["#315EFB"]}
+          />
         }
         contentContainerStyle={styles.scrollContent}
       >
@@ -115,6 +222,7 @@ export default function ProfileScreen() {
             <Image
               source={{ uri: user.profilePicture }}
               style={styles.avatar}
+              resizeMode="cover"
             />
           ) : (
             <View style={styles.avatarPlaceholder}>
@@ -130,6 +238,7 @@ export default function ProfileScreen() {
             <Text style={styles.fullName}>
               {user.fullName || user.username}
             </Text>
+
             <Text style={styles.username}>@{user.username}</Text>
 
             <View style={styles.statsRow}>
@@ -138,15 +247,25 @@ export default function ProfileScreen() {
                 <Text style={styles.statLabel}>Posts</Text>
               </View>
 
-              <View style={styles.stat}>
-                <Text style={styles.statNumber}>{followersCount}</Text>
+              <Pressable
+                style={styles.stat}
+                onPress={() => openFollowList("followers")}
+              >
+                <Text style={styles.statNumber}>
+                  {user.followers?.length || 0}
+                </Text>
                 <Text style={styles.statLabel}>Followers</Text>
-              </View>
+              </Pressable>
 
-              <View style={styles.stat}>
-                <Text style={styles.statNumber}>{followingCount}</Text>
+              <Pressable
+                style={styles.stat}
+                onPress={() => openFollowList("following")}
+              >
+                <Text style={styles.statNumber}>
+                  {user.following?.length || 0}
+                </Text>
                 <Text style={styles.statLabel}>Following</Text>
-              </View>
+              </Pressable>
             </View>
           </View>
         </View>
@@ -166,18 +285,6 @@ export default function ProfileScreen() {
           >
             <Text style={styles.editButtonText}>Edit Profile</Text>
           </Pressable>
-
-          <Pressable
-            style={styles.shareButton}
-            onPress={() =>
-              Alert.alert(
-                "Coming soon",
-                "Profile sharing will be available soon.",
-              )
-            }
-          >
-            <Text style={styles.shareButtonText}>Share Profile</Text>
-          </Pressable>
         </View>
 
         <View style={styles.postsHeader}>
@@ -194,7 +301,9 @@ export default function ProfileScreen() {
             <View style={styles.emptyIcon}>
               <Plus size={30} color="#315EFB" />
             </View>
+
             <Text style={styles.emptyTitle}>No posts yet</Text>
+
             <Text style={styles.emptyDescription}>
               Share your first moment with the Baatein community.
             </Text>
@@ -209,7 +318,8 @@ export default function ProfileScreen() {
         ) : (
           <View style={styles.postsGrid}>
             {posts.map((post) => {
-              const firstMedia = post.media?.[0];
+              const media = getPostMedia(post);
+              const isVideo = String(media.type).toLowerCase() === "video";
 
               return (
                 <Pressable
@@ -222,10 +332,14 @@ export default function ProfileScreen() {
                     })
                   }
                 >
-                  {firstMedia?.url ? (
+                  {media.url ? (
                     <Image
-                      source={{ uri: firstMedia.url }}
+                      source={{ uri: media.url }}
                       style={styles.postImage}
+                      resizeMode="cover"
+                      onError={() =>
+                        console.log("Post image failed:", media.url)
+                      }
                     />
                   ) : (
                     <View style={styles.textPost}>
@@ -235,7 +349,7 @@ export default function ProfileScreen() {
                     </View>
                   )}
 
-                  {firstMedia?.type === "video" && (
+                  {isVideo && (
                     <View style={styles.videoBadge}>
                       <Text style={styles.videoBadgeText}>VIDEO</Text>
                     </View>
@@ -262,6 +376,52 @@ export default function ProfileScreen() {
           </View>
         )}
       </ScrollView>
+
+      <Modal
+        visible={followModalVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setFollowModalVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalContainer}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>
+                {followType === "followers" ? "Followers" : "Following"}
+              </Text>
+
+              <Pressable
+                onPress={() => setFollowModalVisible(false)}
+                style={styles.closeButton}
+              >
+                <X size={22} color="#222222" />
+              </Pressable>
+            </View>
+
+            {followLoading ? (
+              <View style={styles.modalLoading}>
+                <ActivityIndicator size="large" color="#315EFB" />
+              </View>
+            ) : (
+              <FlatList
+                data={followUsers}
+                keyExtractor={(item, index) => item._id || String(index)}
+                renderItem={renderFollowUser}
+                showsVerticalScrollIndicator={false}
+                ListEmptyComponent={
+                  <View style={styles.modalEmpty}>
+                    <Text style={styles.modalEmptyText}>
+                      {followType === "followers"
+                        ? "You don't have any followers yet."
+                        : "You are not following anyone yet."}
+                    </Text>
+                  </View>
+                }
+              />
+            )}
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -294,7 +454,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   scrollContent: {
-    paddingBottom: 35,
+    paddingBottom: 12,
   },
   profileSection: {
     flexDirection: "row",
@@ -375,7 +535,6 @@ const styles = StyleSheet.create({
   },
   actionRow: {
     flexDirection: "row",
-    gap: 10,
     marginHorizontal: 18,
     marginTop: 20,
   },
@@ -389,19 +548,6 @@ const styles = StyleSheet.create({
   },
   editButtonText: {
     color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  shareButton: {
-    flex: 1,
-    height: 42,
-    borderRadius: 9,
-    backgroundColor: "#F2F3F5",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  shareButtonText: {
-    color: "#333333",
     fontSize: 13,
     fontWeight: "700",
   },
@@ -532,6 +678,86 @@ const styles = StyleSheet.create({
   emptyText: {
     color: "#777777",
     fontSize: 14,
+    textAlign: "center",
+  },
+  modalBackdrop: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(0,0,0,0.4)",
+  },
+  modalContainer: {
+    height: "70%",
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    paddingBottom: 20,
+  },
+  modalHeader: {
+    height: 60,
+    paddingHorizontal: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderBottomWidth: 1,
+    borderBottomColor: "#EEEEEE",
+  },
+  modalTitle: {
+    fontSize: 17,
+    fontWeight: "800",
+    color: "#222222",
+  },
+  closeButton: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modalLoading: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  followUserRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+  },
+  followAvatar: {
+    width: 45,
+    height: 45,
+    borderRadius: 23,
+    backgroundColor: "#EEEEEE",
+  },
+  followAvatarPlaceholder: {
+    width: 45,
+    height: 45,
+    borderRadius: 23,
+    backgroundColor: "#E8EDFF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  followUserInfo: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  followFullName: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#222222",
+  },
+  followUsername: {
+    fontSize: 12,
+    color: "#888888",
+    marginTop: 3,
+  },
+  modalEmpty: {
+    padding: 30,
+    alignItems: "center",
+  },
+  modalEmptyText: {
+    fontSize: 13,
+    color: "#888888",
     textAlign: "center",
   },
 });

@@ -5,7 +5,6 @@ import {
   Pressable,
   StyleSheet,
   ScrollView,
-  Alert,
   ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -21,6 +20,7 @@ import {
   Mail,
   CircleHelp,
 } from "lucide-react-native";
+import { showCustomAlert } from "../components/custom-alert";
 
 import { useAuth } from "../context/AuthContext";
 
@@ -31,7 +31,7 @@ export default function SettingsScreen() {
   const [loggingOut, setLoggingOut] = useState(false);
 
   const handleLogout = () => {
-    Alert.alert("Log out", "Are you sure you want to log out of Baatein?", [
+    showCustomAlert("Log out", "Are you sure you want to log out of Baatein?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Log out",
@@ -42,7 +42,7 @@ export default function SettingsScreen() {
             await logout();
             router.replace("/login");
           } catch (error) {
-            Alert.alert("Error", "Unable to log out. Please try again.");
+            showCustomAlert("Error", "Unable to log out. Please try again.");
           } finally {
             setLoggingOut(false);
           }
@@ -52,7 +52,7 @@ export default function SettingsScreen() {
   };
 
   const showComingSoon = (feature: string) => {
-    Alert.alert(feature, `${feature} settings will be available soon.`);
+    showCustomAlert(feature, `${feature} settings will be available soon.`);
   };
 
   return (
@@ -123,7 +123,7 @@ export default function SettingsScreen() {
             icon={<Shield size={19} color="#315EFB" />}
             title="Privacy"
             subtitle="Manage your privacy preferences"
-            onPress={() => showComingSoon("Privacy")}
+            onPress={() => router.push("/privacy")}
           />
 
           <SettingItem

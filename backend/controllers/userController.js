@@ -850,6 +850,7 @@ export const getUsers = async (req, res) => {
 
     const users = await User.find({
       isDeleted: { $ne: true },
+      "privacySettings.hideFromSearch": { $ne: true },
       _id: {
         $ne: currentUserId,
         $nin: blockedUserIds,
@@ -858,7 +859,7 @@ export const getUsers = async (req, res) => {
         $ne: currentUserId,
       },
     })
-      .select("-password -blockedUsers -emailChangeTokenHash")
+      .select("-password -blockedUsers -emailChangeTokenHash -privacySettings -closeFriends -restrictedUsers -hiddenWords -followRequests")
       .sort({ createdAt: -1 });
 
     return res.status(200).json({ users });
@@ -896,7 +897,7 @@ export const getFollowList = async (req, res) => {
     const targetUser = await User.findOne({
       _id: id,
       isDeleted: { $ne: true },
-    }).select("followers following");
+    }).select("followers following privacySettings");
 
     if (!targetUser) {
       return res.status(404).json({
@@ -905,6 +906,13 @@ export const getFollowList = async (req, res) => {
     }
 
     if (String(id) !== String(currentUserId)) {
+      const isFollower = targetUser.followers.some((followerId) => followerId.toString() === currentUserId.toString());
+      const hidden = type === "followers"
+        ? targetUser.privacySettings?.hideFollowersList
+        : targetUser.privacySettings?.hideFollowingList;
+      if (hidden || (targetUser.privacySettings?.privateAccount && !isFollower)) {
+        return res.status(403).json({ message: "This follow list is private." });
+      }
       const blocked = await isBlockedBetweenUsers(currentUserId, id);
 
       if (blocked) {
@@ -978,6 +986,10 @@ export const getUserById = async (req, res) => {
     }
 
     const blocked = await isBlockedBetweenUsers(currentUserId, id);
+    const isFollower = user.followers?.some((followerId) => followerId.toString() === currentUserId.toString());
+    if (user.privacySettings?.privateAccount && !isFollower) {
+      return res.status(403).json({ message: "This account is private." });
+    }
 
     if (blocked) {
       return res.status(404).json({
@@ -985,7 +997,13 @@ export const getUserById = async (req, res) => {
       });
     }
 
-    return res.status(200).json({ user });
+    const publicUser = user.toObject();
+    delete publicUser.privacySettings;
+    delete publicUser.closeFriends;
+    delete publicUser.restrictedUsers;
+    delete publicUser.hiddenWords;
+    delete publicUser.followRequests;
+    return res.status(200).json({ user: publicUser });
   } catch (error) {
     console.error("Get user profile error:", error);
 

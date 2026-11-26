@@ -91,6 +91,8 @@ const userSchema = new mongoose.Schema(
       default: null,
     },
 
+    followRequests: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+
     followers: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -104,6 +106,33 @@ const userSchema = new mongoose.Schema(
         ref: "User",
       },
     ],
+
+    privacySettings: {
+      privateAccount: { type: Boolean, default: false },
+      hideFollowersList: { type: Boolean, default: false },
+      hideFollowingList: { type: Boolean, default: false },
+      hideFromSearch: { type: Boolean, default: false },
+      showActivityStatus: { type: Boolean, default: true },
+      showLastSeen: { type: Boolean, default: true },
+      readReceipts: { type: Boolean, default: true },
+      typingIndicators: { type: Boolean, default: true },
+      whoCanMessage: { type: String, enum: ["everyone", "followers", "nobody"], default: "everyone" },
+      whoCanAddToGroups: { type: String, enum: ["everyone", "followers", "nobody"], default: "everyone" },
+      storyReplies: { type: String, enum: ["everyone", "followers", "nobody"], default: "everyone" },
+      allowStorySharing: { type: Boolean, default: true },
+      allowStoryMentions: { type: String, enum: ["everyone", "followers", "nobody"], default: "everyone" },
+      whoCanComment: { type: String, enum: ["everyone", "followers", "nobody"], default: "everyone" },
+      whoCanMention: { type: String, enum: ["everyone", "followers", "nobody"], default: "everyone" },
+      whoCanTag: { type: String, enum: ["everyone", "followers", "nobody"], default: "everyone" },
+      manuallyApproveTags: { type: Boolean, default: false },
+      hideLikeCounts: { type: Boolean, default: false },
+      allowPostSharing: { type: Boolean, default: true },
+      twoFactorEnabled: { type: Boolean, default: false },
+    },
+
+    closeFriends: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+    restrictedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+    hiddenWords: [{ type: String, trim: true, maxlength: 40 }],
 
     // USERS BLOCKED BY THIS USER
     blockedUsers: [

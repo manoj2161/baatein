@@ -8,7 +8,6 @@ import {
   Pressable,
   ActivityIndicator,
   RefreshControl,
-  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -20,6 +19,7 @@ import {
   UserPlus,
   CheckCheck,
 } from "lucide-react-native";
+import { showCustomAlert } from "../../components/custom-alert";
 
 import {
   AppNotification,
@@ -86,7 +86,7 @@ export default function NotificationsScreen() {
         ),
       );
 
-      Alert.alert("Error", "Unable to update notification.");
+      showCustomAlert("Error", "Unable to update notification.");
     }
   };
 
@@ -103,7 +103,7 @@ export default function NotificationsScreen() {
       );
     } catch (err) {
       console.error("Mark all read error:", err);
-      Alert.alert("Error", "Unable to update notifications.");
+      showCustomAlert("Error", "Unable to update notifications.");
     } finally {
       setMarkingAll(false);
     }

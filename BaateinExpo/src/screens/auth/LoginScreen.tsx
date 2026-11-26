@@ -9,10 +9,10 @@ import {
   Platform,
   ScrollView,
   ActivityIndicator,
-  Alert,
 } from "react-native";
 import { router } from "expo-router";
 import { useAuth } from "../../context/AuthContext";
+import { showCustomAlert } from "../../components/custom-alert";
 
 export default function LoginScreen() {
   const { login } = useAuth();
@@ -23,7 +23,7 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     if (!email.trim() || !password) {
-      Alert.alert("Missing details", "Please enter your email and password.");
+      showCustomAlert("Missing details", "Please enter your email and password.");
       return;
     }
 
@@ -31,7 +31,7 @@ export default function LoginScreen() {
       setIsLoading(true);
       await login(email.trim(), password);
     } catch (error: any) {
-      Alert.alert(
+      showCustomAlert(
         "Login failed",
         error.response?.data?.message || "Unable to login. Please try again.",
       );

@@ -95,13 +95,14 @@ const initializeSocket = (httpServer) => {
       }
 
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      const user = await User.findById(decoded.id).select("_id isDeleted");
+      const user = await User.findById(decoded.id).select("_id isDeleted privacySettings");
 
       if (!user || user.isDeleted) {
         return next(new Error("Invalid authentication"));
       }
 
       socket.userId = user._id.toString();
+      socket.privacySettings = user.privacySettings || {};
       next();
     } catch (error) {
       console.error("Socket authentication error:", error.message);
@@ -118,12 +119,18 @@ const initializeSocket = (httpServer) => {
 
     console.log("User connected to Socket.IO:", userId);
 
-    io.emit("onlineUsers", Array.from(onlineUsers.keys()));
+    (async () => {
+      const visibleUsers = await User.find({
+        _id: { $in: Array.from(onlineUsers.keys()) },
+        "privacySettings.showActivityStatus": { $ne: false },
+      }).select("_id");
+      io.emit("onlineUsers", visibleUsers.map((item) => item._id.toString()));
+    })().catch((error) => console.error("Presence privacy error:", error.message));
 
     // TYPING INDICATOR
     socket.on("typing", async ({ conversationId } = {}) => {
       try {
-        if (!conversationId) return;
+        if (!conversationId || socket.privacySettings?.typingIndicators === false) return;
 
         const conversation = await Conversation.findOne({
           _id: conversationId,
@@ -154,7 +161,7 @@ const initializeSocket = (httpServer) => {
     // STOP TYPING INDICATOR
     socket.on("stopTyping", async ({ conversationId } = {}) => {
       try {
-        if (!conversationId) return;
+        if (!conversationId || socket.privacySettings?.typingIndicators === false) return;
 
         const conversation = await Conversation.findOne({
           _id: conversationId,
@@ -192,20 +199,24 @@ const initializeSocket = (httpServer) => {
 
           const lastSeen = new Date();
 
-          await User.findByIdAndUpdate(userId, {
-            lastSeen,
-          });
-
-          io.emit("userStatus", {
-            userId: userId.toString(),
-            isOnline: false,
-            lastSeen,
-          });
+          const disconnectedUser = await User.findById(userId).select("privacySettings");
+          await User.findByIdAndUpdate(userId, { lastSeen });
+          if (disconnectedUser?.privacySettings?.showActivityStatus !== false) {
+            io.emit("userStatus", {
+              userId: userId.toString(),
+              isOnline: false,
+              lastSeen: disconnectedUser?.privacySettings?.showLastSeen === false ? null : lastSeen,
+            });
+          }
         } else {
           onlineUsers.set(userId, connections - 1);
         }
 
-        io.emit("onlineUsers", Array.from(onlineUsers.keys()));
+        const visibleUsers = await User.find({
+          _id: { $in: Array.from(onlineUsers.keys()) },
+          "privacySettings.showActivityStatus": { $ne: false },
+        }).select("_id");
+        io.emit("onlineUsers", visibleUsers.map((item) => item._id.toString()));
 
         console.log("User disconnected from Socket.IO:", userId);
       } catch (error) {

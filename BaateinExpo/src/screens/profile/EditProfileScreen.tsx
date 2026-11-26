@@ -8,7 +8,6 @@ import {
   Pressable,
   ScrollView,
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
@@ -16,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import { Camera, Trash2, Save, ArrowLeft } from "lucide-react-native";
 import { useRouter } from "expo-router";
+import { showCustomAlert } from "../../components/custom-alert";
 
 import { useAuth } from "../../context/AuthContext";
 import {
@@ -55,7 +55,7 @@ export default function EditProfileScreen() {
         await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (!permission.granted) {
-        Alert.alert(
+        showCustomAlert(
           "Permission required",
           "Please allow gallery access to select a profile picture.",
         );
@@ -76,7 +76,6 @@ export default function EditProfileScreen() {
       setUploading(true);
 
       const fileName = image.fileName || `profile-${Date.now()}.jpg`;
-
       const mimeType = image.mimeType || "image/jpeg";
 
       const updatedUser = await uploadProfilePicture(
@@ -88,11 +87,11 @@ export default function EditProfileScreen() {
       updateUser(updatedUser);
       setProfilePicture(updatedUser.profilePicture || "");
 
-      Alert.alert("Success", "Profile picture updated.");
+      showCustomAlert("Success", "Profile picture updated.");
     } catch (error: any) {
       console.error("Profile picture upload error:", error);
 
-      Alert.alert(
+      showCustomAlert(
         "Upload failed",
         error?.response?.data?.message || "Unable to upload profile picture.",
       );
@@ -102,7 +101,7 @@ export default function EditProfileScreen() {
   };
 
   const handleRemovePicture = () => {
-    Alert.alert(
+    showCustomAlert(
       "Remove profile picture",
       "Are you sure you want to remove your profile picture?",
       [
@@ -119,9 +118,9 @@ export default function EditProfileScreen() {
               updateUser(updatedUser);
               setProfilePicture("");
 
-              Alert.alert("Success", "Profile picture removed.");
+              showCustomAlert("Success", "Profile picture removed.");
             } catch (error: any) {
-              Alert.alert(
+              showCustomAlert(
                 "Error",
                 error?.response?.data?.message ||
                   "Unable to remove profile picture.",
@@ -139,12 +138,12 @@ export default function EditProfileScreen() {
     const normalizedUsername = username.trim().toLowerCase();
 
     if (!normalizedUsername) {
-      Alert.alert("Required", "Please enter a username.");
+      showCustomAlert("Required", "Please enter a username.");
       return;
     }
 
     if (normalizedUsername.length < 3 || normalizedUsername.length > 30) {
-      Alert.alert(
+      showCustomAlert(
         "Invalid username",
         "Username must contain between 3 and 30 characters.",
       );
@@ -152,7 +151,7 @@ export default function EditProfileScreen() {
     }
 
     if (!/^[a-z0-9._]+$/.test(normalizedUsername)) {
-      Alert.alert(
+      showCustomAlert(
         "Invalid username",
         "Use only lowercase letters, numbers, periods and underscores.",
       );
@@ -160,17 +159,17 @@ export default function EditProfileScreen() {
     }
 
     if (fullName.trim().length > 50) {
-      Alert.alert("Invalid name", "Full name cannot exceed 50 characters.");
+      showCustomAlert("Invalid name", "Full name cannot exceed 50 characters.");
       return;
     }
 
     if (bio.trim().length > 150) {
-      Alert.alert("Invalid bio", "Bio cannot exceed 150 characters.");
+      showCustomAlert("Invalid bio", "Bio cannot exceed 150 characters.");
       return;
     }
 
     if (status.trim().length > 60) {
-      Alert.alert("Invalid status", "Status cannot exceed 60 characters.");
+      showCustomAlert("Invalid status", "Status cannot exceed 60 characters.");
       return;
     }
 
@@ -186,7 +185,7 @@ export default function EditProfileScreen() {
 
       updateUser(updatedUser);
 
-      Alert.alert("Success", "Your profile has been updated.", [
+      showCustomAlert("Success", "Your profile has been updated.", [
         {
           text: "OK",
           onPress: () => router.back(),
@@ -195,7 +194,7 @@ export default function EditProfileScreen() {
     } catch (error: any) {
       console.error("Profile update error:", error);
 
-      Alert.alert(
+      showCustomAlert(
         "Update failed",
         error?.response?.data?.message || "Unable to update your profile.",
       );
@@ -205,7 +204,7 @@ export default function EditProfileScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["bottom"]}>
+    <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
       <KeyboardAvoidingView
         style={styles.keyboardContainer}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
