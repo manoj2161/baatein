@@ -14,6 +14,27 @@ import cloudinary from "../config/cloudinary.js";
 // HELPERS
 // ---------------------------------------------
 
+const DEFAULT_PAGE = 1;
+const DEFAULT_LIMIT = 20;
+const MAX_LIMIT = 50;
+
+const getPagination = (query) => {
+  const page = Math.max(
+    DEFAULT_PAGE,
+    Number.parseInt(query.page, 10) || DEFAULT_PAGE,
+  );
+
+  const requestedLimit = Number.parseInt(query.limit, 10) || DEFAULT_LIMIT;
+
+  const limit = Math.min(Math.max(requestedLimit, 1), MAX_LIMIT);
+
+  return {
+    page,
+    limit,
+    skip: (page - 1) * limit,
+  };
+};
+
 const uploadProfileImage = (file) => {
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
@@ -39,25 +60,42 @@ const uploadProfileImage = (file) => {
   });
 };
 
+// Checks whether either user has blocked the other.
+// Only retrieves matching documents instead of loading entire block lists.
 const isBlockedBetweenUsers = async (userId1, userId2) => {
   const [user1, user2] = await Promise.all([
-    User.findById(userId1).select("blockedUsers isDeleted"),
-    User.findById(userId2).select("blockedUsers isDeleted"),
+    User.findOne({
+      _id: userId1,
+      isDeleted: { $ne: true },
+    })
+      .select("_id")
+      .lean(),
+
+    User.findOne({
+      _id: userId2,
+      isDeleted: { $ne: true },
+    })
+      .select("_id")
+      .lean(),
   ]);
 
-  if (!user1 || !user2 || user1.isDeleted || user2.isDeleted) {
+  if (!user1 || !user2) {
     return true;
   }
 
-  const user1BlocksUser2 = user1.blockedUsers?.some(
-    (id) => id.toString() === userId2.toString(),
-  );
+  const [user1BlocksUser2, user2BlocksUser1] = await Promise.all([
+    User.exists({
+      _id: userId1,
+      blockedUsers: userId2,
+    }),
 
-  const user2BlocksUser1 = user2.blockedUsers?.some(
-    (id) => id.toString() === userId1.toString(),
-  );
+    User.exists({
+      _id: userId2,
+      blockedUsers: userId1,
+    }),
+  ]);
 
-  return user1BlocksUser2 || user2BlocksUser1;
+  return Boolean(user1BlocksUser2 || user2BlocksUser1);
 };
 
 const getFrontendUrl = () =>
@@ -82,6 +120,7 @@ const getCloudinaryPublicId = (imageUrl) => {
     if (!pathParts.length) return null;
 
     const lastPart = pathParts[pathParts.length - 1];
+
     pathParts[pathParts.length - 1] = lastPart.replace(/\.[^.]+$/, "");
 
     return pathParts.join("/");
@@ -115,7 +154,9 @@ const sendBrevoEmail = async ({ email, subject, htmlContent }) => {
 
   if (!response.ok) {
     const errorText = await response.text();
+
     console.error("Brevo error:", errorText);
+
     throw new Error("Unable to send verification email.");
   }
 };
@@ -129,7 +170,9 @@ export const getProfile = async (req, res) => {
     const user = await User.findOne({
       _id: req.user._id,
       isDeleted: { $ne: true },
-    }).select("-password -blockedUsers -emailChangeTokenHash");
+    })
+      .select("-password -blockedUsers -emailChangeTokenHash")
+      .lean();
 
     if (!user) {
       return res.status(404).json({
@@ -154,6 +197,7 @@ export const getProfile = async (req, res) => {
 export const checkUsernameAvailability = async (req, res) => {
   try {
     const username = (req.query.username || "").trim().toLowerCase();
+
     const usernameRegex = /^[a-z0-9._]{3,30}$/;
 
     if (!usernameRegex.test(username)) {
@@ -164,11 +208,11 @@ export const checkUsernameAvailability = async (req, res) => {
       });
     }
 
-    const existingUser = await User.findOne({
+    const existingUser = await User.exists({
       username,
       _id: { $ne: req.user._id },
       isDeleted: { $ne: true },
-    }).select("_id");
+    });
 
     return res.status(200).json({
       available: !existingUser,
@@ -193,10 +237,12 @@ export const checkUsernameAvailability = async (req, res) => {
 export const updateProfile = async (req, res) => {
   try {
     const { username, fullName, bio, status } = req.body;
+
     const updates = {};
 
     if (username !== undefined) {
       const normalizedUsername = username.trim().toLowerCase();
+
       const usernameRegex = /^[a-z0-9._]{3,30}$/;
 
       if (!usernameRegex.test(normalizedUsername)) {
@@ -206,11 +252,11 @@ export const updateProfile = async (req, res) => {
         });
       }
 
-      const existingUser = await User.findOne({
+      const existingUser = await User.exists({
         username: normalizedUsername,
         _id: { $ne: req.user._id },
         isDeleted: { $ne: true },
-      }).select("_id");
+      });
 
       if (existingUser) {
         return res.status(409).json({
@@ -222,6 +268,12 @@ export const updateProfile = async (req, res) => {
     }
 
     if (fullName !== undefined) {
+      if (typeof fullName !== "string") {
+        return res.status(400).json({
+          message: "Full name must be a string.",
+        });
+      }
+
       const normalizedFullName = fullName.trim();
 
       if (normalizedFullName.length > 50) {
@@ -234,6 +286,12 @@ export const updateProfile = async (req, res) => {
     }
 
     if (bio !== undefined) {
+      if (typeof bio !== "string") {
+        return res.status(400).json({
+          message: "Bio must be a string.",
+        });
+      }
+
       const normalizedBio = bio.trim();
 
       if (normalizedBio.length > 150) {
@@ -246,6 +304,12 @@ export const updateProfile = async (req, res) => {
     }
 
     if (status !== undefined) {
+      if (typeof status !== "string") {
+        return res.status(400).json({
+          message: "Status must be a string.",
+        });
+      }
+
       const normalizedStatus = status.trim();
 
       if (normalizedStatus.length > 60) {
@@ -255,6 +319,12 @@ export const updateProfile = async (req, res) => {
       }
 
       updates.status = normalizedStatus;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        message: "No profile changes were provided.",
+      });
     }
 
     const updatedUser = await User.findOneAndUpdate(
@@ -428,11 +498,11 @@ export const requestEmailChange = async (req, res) => {
       });
     }
 
-    const existingUser = await User.findOne({
+    const existingUser = await User.exists({
       email: normalizedEmail,
       _id: { $ne: user._id },
       isDeleted: { $ne: true },
-    }).select("_id");
+    });
 
     if (existingUser) {
       return res.status(409).json({
@@ -441,6 +511,7 @@ export const requestEmailChange = async (req, res) => {
     }
 
     const token = crypto.randomBytes(32).toString("hex");
+
     const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
 
     user.pendingEmail = normalizedEmail;
@@ -472,6 +543,7 @@ export const requestEmailChange = async (req, res) => {
       user.pendingEmail = null;
       user.emailChangeTokenHash = null;
       user.emailChangeExpiresAt = null;
+
       await user.save();
 
       throw emailError;
@@ -492,7 +564,6 @@ export const requestEmailChange = async (req, res) => {
 
 // ---------------------------------------------
 // VERIFY EMAIL CHANGE
-// Public route: user opens the link from their email.
 // ---------------------------------------------
 
 export const verifyEmailChange = async (req, res) => {
@@ -518,11 +589,11 @@ export const verifyEmailChange = async (req, res) => {
       return res.redirect(verificationUrl("invalid"));
     }
 
-    const existingUser = await User.findOne({
+    const existingUser = await User.exists({
       email: user.pendingEmail,
       _id: { $ne: user._id },
       isDeleted: { $ne: true },
-    }).select("_id");
+    });
 
     if (existingUser) {
       return res.redirect(verificationUrl("invalid"));
@@ -542,6 +613,7 @@ export const verifyEmailChange = async (req, res) => {
     return res.redirect(verificationUrl("invalid"));
   }
 };
+
 // ---------------------------------------------
 // UPDATE OR REMOVE PHONE NUMBER
 // ---------------------------------------------
@@ -612,9 +684,12 @@ export const deleteAccount = async (req, res) => {
       });
     }
 
-    const user = await User.findById(req.user._id);
+    const user = await User.findOne({
+      _id: req.user._id,
+      isDeleted: { $ne: true },
+    });
 
-    if (!user || user.isDeleted) {
+    if (!user) {
       return res.status(404).json({
         message: "User not found.",
       });
@@ -631,17 +706,22 @@ export const deleteAccount = async (req, res) => {
     const userId = user._id;
     const userIdString = userId.toString();
 
-    // Collect the user's posts and stories before deleting them.
-    const [posts, stories, unsentMessages] = await Promise.all([
-      Post.find({ user: userId }).select("publicId mediaType"),
-      Story.find({ user: userId }).select("publicId mediaType"),
-      Unsent.find({ author: userId }).select("_id"),
-    ]);
+    // Fetch only the information needed for cleanup.
+    const [posts, stories, unsentMessages, authoredReplies] = await Promise.all(
+      [
+        Post.find({ user: userId }).select("publicId mediaType").lean(),
+
+        Story.find({ user: userId }).select("publicId mediaType").lean(),
+
+        Unsent.find({ author: userId }).select("_id").lean(),
+
+        UnsentReply.find({ author: userId }).distinct("unsent"),
+      ],
+    );
 
     const unsentIds = unsentMessages.map((item) => item._id);
 
-    // Delete Cloudinary media without allowing an asset failure
-    // to prevent the account deletion process.
+    // Delete Cloudinary assets concurrently.
     const cloudinaryDeletions = [];
 
     for (const post of posts) {
@@ -685,35 +765,58 @@ export const deleteAccount = async (req, res) => {
       }
     });
 
-    // Delete the user's posts.
-    await Post.deleteMany({ user: userId });
+    // Remove this user's content and references.
+    await Promise.all([
+      Post.deleteMany({ user: userId }),
 
-    // Remove the user's likes and comments from other posts.
-    await Post.updateMany(
-      { user: { $ne: userId } },
-      {
-        $pull: {
-          likes: userId,
-          comments: { user: userId },
+      Post.updateMany(
+        {
+          $or: [{ likes: userId }, { "comments.user": userId }],
         },
-      },
-    );
-
-    // Delete the user's stories.
-    await Story.deleteMany({ user: userId });
-
-    // Remove the user from other stories' viewer lists.
-    await Story.updateMany(
-      {},
-      {
-        $pull: {
-          viewers: { user: userId },
+        {
+          $pull: {
+            likes: userId,
+            comments: { user: userId },
+          },
         },
-      },
-    );
+      ),
 
-    // Delete replies belonging to the user's own Unsent messages,
-    // and replies authored by the user on other messages.
+      Story.deleteMany({ user: userId }),
+
+      Story.updateMany(
+        { "viewers.user": userId },
+        {
+          $pull: {
+            viewers: { user: userId },
+          },
+        },
+      ),
+
+      Notification.deleteMany({
+        $or: [{ recipient: userId }, { sender: userId }],
+      }),
+
+      User.updateMany(
+        {
+          _id: { $ne: userId },
+          $or: [
+            { followers: userId },
+            { following: userId },
+            { blockedUsers: userId },
+          ],
+        },
+        {
+          $pull: {
+            followers: userId,
+            following: userId,
+            blockedUsers: userId,
+          },
+        },
+      ),
+    ]);
+
+    // Delete replies belonging to the user's own Unsent messages
+    // and replies authored by the user elsewhere.
     await UnsentReply.deleteMany({
       $or: [{ unsent: { $in: unsentIds } }, { author: userId }],
     });
@@ -721,9 +824,9 @@ export const deleteAccount = async (req, res) => {
     // Delete the user's own Unsent messages.
     await Unsent.deleteMany({ author: userId });
 
-    // Remove the user's reactions from other Unsent messages.
+    // Remove the user's reactions only from affected Unsent messages.
     await Unsent.updateMany(
-      {},
+      { "reactions.user": userId },
       {
         $pull: {
           reactions: { user: userId },
@@ -731,57 +834,48 @@ export const deleteAccount = async (req, res) => {
       },
     );
 
-    // Recalculate reply counts to keep remaining Unsent messages accurate.
-    const replyCounts = await UnsentReply.aggregate([
-      {
-        $group: {
-          _id: "$unsent",
-          count: { $sum: 1 },
-        },
-      },
-    ]);
-
-    const replyCountMap = new Map(
-      replyCounts.map((item) => [item._id.toString(), item.count]),
+    // Recalculate reply counts only for messages affected by deleted replies.
+    const affectedUnsentIds = authoredReplies.filter(
+      (id) => !unsentIds.some((ownId) => ownId.equals(id)),
     );
 
-    const remainingUnsent = await Unsent.find().select("_id replyCount");
+    if (affectedUnsentIds.length > 0) {
+      const replyCounts = await UnsentReply.aggregate([
+        {
+          $match: {
+            unsent: { $in: affectedUnsentIds },
+          },
+        },
+        {
+          $group: {
+            _id: "$unsent",
+            count: { $sum: 1 },
+          },
+        },
+      ]);
 
-    if (remainingUnsent.length) {
-      const bulkOperations = remainingUnsent.map((item) => ({
+      const replyCountMap = new Map(
+        replyCounts.map((item) => [item._id.toString(), item.count]),
+      );
+
+      const bulkOperations = affectedUnsentIds.map((unsentId) => ({
         updateOne: {
-          filter: { _id: item._id },
+          filter: { _id: unsentId },
           update: {
             $set: {
-              replyCount: replyCountMap.get(item._id.toString()) || 0,
+              replyCount: replyCountMap.get(unsentId.toString()) || 0,
             },
           },
         },
       }));
 
-      await Unsent.bulkWrite(bulkOperations);
+      if (bulkOperations.length > 0) {
+        await Unsent.bulkWrite(bulkOperations);
+      }
     }
-
-    // Remove notifications involving this account.
-    await Notification.deleteMany({
-      $or: [{ recipient: userId }, { sender: userId }],
-    });
-
-    // Remove this user from every other user's relationships and block lists.
-    await User.updateMany(
-      { _id: { $ne: userId } },
-      {
-        $pull: {
-          followers: userId,
-          following: userId,
-          blockedUsers: userId,
-        },
-      },
-    );
 
     // Keep the User document because conversations and messages
     // still reference its ObjectId.
-    // Reserve unique username/email values for the anonymized record.
     const deletedIdentifier = `deleted_${userIdString}`;
 
     user.username = deletedIdentifier;
@@ -808,7 +902,6 @@ export const deleteAccount = async (req, res) => {
 
     await user.save();
 
-    // Clear the authentication cookie.
     res.clearCookie("token", {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
@@ -829,16 +922,21 @@ export const deleteAccount = async (req, res) => {
 
 // ---------------------------------------------
 // GET ALL USERS
+// Supports pagination: ?page=1&limit=20
 // ---------------------------------------------
 
 export const getUsers = async (req, res) => {
   try {
     const currentUserId = req.user._id;
 
+    const { page, limit, skip } = getPagination(req.query);
+
     const currentUser = await User.findOne({
       _id: currentUserId,
       isDeleted: { $ne: true },
-    }).select("blockedUsers");
+    })
+      .select("blockedUsers")
+      .lean();
 
     if (!currentUser) {
       return res.status(404).json({
@@ -848,7 +946,7 @@ export const getUsers = async (req, res) => {
 
     const blockedUserIds = currentUser.blockedUsers || [];
 
-    const users = await User.find({
+    const filter = {
       isDeleted: { $ne: true },
       "privacySettings.hideFromSearch": { $ne: true },
       _id: {
@@ -858,11 +956,32 @@ export const getUsers = async (req, res) => {
       blockedUsers: {
         $ne: currentUserId,
       },
-    })
-      .select("-password -blockedUsers -emailChangeTokenHash -privacySettings -closeFriends -restrictedUsers -hiddenWords -followRequests")
-      .sort({ createdAt: -1 });
+    };
 
-    return res.status(200).json({ users });
+    const [users, totalUsers] = await Promise.all([
+      User.find(filter)
+        .select(
+          "-password -blockedUsers -emailChangeTokenHash -privacySettings -closeFriends -restrictedUsers -hiddenWords -followRequests",
+        )
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+
+      User.countDocuments(filter),
+    ]);
+
+    return res.status(200).json({
+      users,
+      pagination: {
+        page,
+        limit,
+        total: totalUsers,
+        totalPages: Math.ceil(totalUsers / limit),
+        hasNextPage: skip + users.length < totalUsers,
+        hasPreviousPage: page > 1,
+      },
+    });
   } catch (error) {
     console.error("Get users error:", error);
 
@@ -874,6 +993,7 @@ export const getUsers = async (req, res) => {
 
 // ---------------------------------------------
 // GET FOLLOWERS OR FOLLOWING LIST
+// Supports pagination: ?type=followers&page=1&limit=20
 // ---------------------------------------------
 
 export const getFollowList = async (req, res) => {
@@ -894,10 +1014,15 @@ export const getFollowList = async (req, res) => {
       });
     }
 
+    const { page, limit, skip } = getPagination(req.query);
+
+    // Check whether the target account exists and read its privacy settings.
     const targetUser = await User.findOne({
       _id: id,
       isDeleted: { $ne: true },
-    }).select("followers following privacySettings");
+    })
+      .select("privacySettings")
+      .lean();
 
     if (!targetUser) {
       return res.status(404).json({
@@ -906,14 +1031,28 @@ export const getFollowList = async (req, res) => {
     }
 
     if (String(id) !== String(currentUserId)) {
-      const isFollower = targetUser.followers.some((followerId) => followerId.toString() === currentUserId.toString());
-      const hidden = type === "followers"
-        ? targetUser.privacySettings?.hideFollowersList
-        : targetUser.privacySettings?.hideFollowingList;
-      if (hidden || (targetUser.privacySettings?.privateAccount && !isFollower)) {
-        return res.status(403).json({ message: "This follow list is private." });
+      const [isFollower, blocked] = await Promise.all([
+        User.exists({
+          _id: id,
+          followers: currentUserId,
+        }),
+
+        isBlockedBetweenUsers(currentUserId, id),
+      ]);
+
+      const hidden =
+        type === "followers"
+          ? targetUser.privacySettings?.hideFollowersList
+          : targetUser.privacySettings?.hideFollowingList;
+
+      if (
+        hidden ||
+        (targetUser.privacySettings?.privateAccount && !isFollower)
+      ) {
+        return res.status(403).json({
+          message: "This follow list is private.",
+        });
       }
-      const blocked = await isBlockedBetweenUsers(currentUserId, id);
 
       if (blocked) {
         return res.status(404).json({
@@ -922,14 +1061,44 @@ export const getFollowList = async (req, res) => {
       }
     }
 
-    const userIds = targetUser[type] || [];
+    // Fetch only the requested page of relationship IDs.
+    // The full relationship array is not loaded into application memory.
+    const relationshipResult = await User.aggregate([
+      {
+        $match: {
+          _id: new mongoose.Types.ObjectId(id),
+          isDeleted: { $ne: true },
+        },
+      },
+      {
+        $project: {
+          userIds: {
+            $slice: [{ $ifNull: [`$${type}`, []] }, skip, limit],
+          },
+          total: {
+            $size: {
+              $ifNull: [`$${type}`, []],
+            },
+          },
+        },
+      },
+    ]);
 
-    const currentUser =
-      await User.findById(currentUserId).select("blockedUsers");
+    if (!relationshipResult.length) {
+      return res.status(404).json({
+        message: "User not found.",
+      });
+    }
+
+    const { userIds, total } = relationshipResult[0];
+
+    const currentUser = await User.findById(currentUserId)
+      .select("blockedUsers")
+      .lean();
 
     const blockedIds = currentUser?.blockedUsers || [];
 
-    const users = await User.find({
+    const filter = {
       isDeleted: { $ne: true },
       _id: {
         $in: userIds,
@@ -938,11 +1107,23 @@ export const getFollowList = async (req, res) => {
       blockedUsers: {
         $ne: currentUserId,
       },
-    }).select("_id username fullName profilePicture");
+    };
+
+    const users = await User.find(filter)
+      .select("_id username fullName profilePicture")
+      .lean();
 
     return res.status(200).json({
       users,
       count: users.length,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+        hasNextPage: skip + userIds.length < total,
+        hasPreviousPage: page > 1,
+      },
     });
   } catch (error) {
     console.error("Get follow list error:", error);
@@ -977,7 +1158,9 @@ export const getUserById = async (req, res) => {
     const user = await User.findOne({
       _id: id,
       isDeleted: { $ne: true },
-    }).select("-password -blockedUsers -emailChangeTokenHash");
+    })
+      .select("-password -blockedUsers -emailChangeTokenHash")
+      .lean();
 
     if (!user) {
       return res.status(404).json({
@@ -985,11 +1168,14 @@ export const getUserById = async (req, res) => {
       });
     }
 
-    const blocked = await isBlockedBetweenUsers(currentUserId, id);
-    const isFollower = user.followers?.some((followerId) => followerId.toString() === currentUserId.toString());
-    if (user.privacySettings?.privateAccount && !isFollower) {
-      return res.status(403).json({ message: "This account is private." });
-    }
+    const [blocked, isFollower] = await Promise.all([
+      isBlockedBetweenUsers(currentUserId, id),
+
+      User.exists({
+        _id: id,
+        followers: currentUserId,
+      }),
+    ]);
 
     if (blocked) {
       return res.status(404).json({
@@ -997,13 +1183,20 @@ export const getUserById = async (req, res) => {
       });
     }
 
-    const publicUser = user.toObject();
-    delete publicUser.privacySettings;
-    delete publicUser.closeFriends;
-    delete publicUser.restrictedUsers;
-    delete publicUser.hiddenWords;
-    delete publicUser.followRequests;
-    return res.status(200).json({ user: publicUser });
+    if (user.privacySettings?.privateAccount && !isFollower) {
+      return res.status(403).json({
+        message: "This account is private.",
+      });
+    }
+
+    // Remove private fields before returning the public profile.
+    delete user.privacySettings;
+    delete user.closeFriends;
+    delete user.restrictedUsers;
+    delete user.hiddenWords;
+    delete user.followRequests;
+
+    return res.status(200).json({ user });
   } catch (error) {
     console.error("Get user profile error:", error);
 

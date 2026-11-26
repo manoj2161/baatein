@@ -1,10 +1,16 @@
+
+import mongoose from "mongoose";
 import Story from "../models/Story.js";
 import User from "../models/User.js";
 import cloudinary from "../config/cloudinary.js";
 
+const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
+
 const uploadToCloudinary = (file) => {
   return new Promise((resolve, reject) => {
-    const resourceType = file.mimetype.startsWith("video/") ? "video" : "image";
+    const resourceType = file.mimetype.startsWith("video/")
+      ? "video"
+      : "image";
 
     const stream = cloudinary.uploader.upload_stream(
       {
@@ -26,6 +32,8 @@ const uploadToCloudinary = (file) => {
 
 // CREATE STORY
 export const createStory = async (req, res) => {
+  let uploaded;
+
   try {
     if (!req.file) {
       return res.status(400).json({
@@ -33,18 +41,42 @@ export const createStory = async (req, res) => {
       });
     }
 
-    const uploaded = await uploadToCloudinary(req.file);
-    const audience = req.body?.audience === "closeFriends" ? "closeFriends" : "followers";
-    let hiddenFrom = req.body?.hiddenFrom || [];
-    if (typeof hiddenFrom === "string") {
-      try { hiddenFrom = JSON.parse(hiddenFrom); } catch { hiddenFrom = []; }
+    const isImage = req.file.mimetype.startsWith("image/");
+    const isVideo = req.file.mimetype.startsWith("video/");
+
+    if (!isImage && !isVideo) {
+      return res.status(400).json({
+        message: "Only images and videos are supported",
+      });
     }
-    if (!Array.isArray(hiddenFrom)) hiddenFrom = [];
+
+    uploaded = await uploadToCloudinary(req.file);
+
+    const audience =
+      req.body?.audience === "closeFriends"
+        ? "closeFriends"
+        : "followers";
+
+    let hiddenFrom = req.body?.hiddenFrom || [];
+
+    if (typeof hiddenFrom === "string") {
+      try {
+        hiddenFrom = JSON.parse(hiddenFrom);
+      } catch {
+        hiddenFrom = [];
+      }
+    }
+
+    if (!Array.isArray(hiddenFrom)) {
+      hiddenFrom = [];
+    }
+
+    hiddenFrom = hiddenFrom.filter(isValidId);
 
     const story = await Story.create({
       user: req.user._id,
       mediaUrl: uploaded.secure_url,
-      mediaType: req.file.mimetype.startsWith("video/") ? "video" : "image",
+      mediaType: isVideo ? "video" : "image",
       publicId: uploaded.public_id,
       audience,
       hiddenFrom,
@@ -59,6 +91,16 @@ export const createStory = async (req, res) => {
   } catch (error) {
     console.error("Story upload error:", error);
 
+    if (uploaded?.public_id) {
+      try {
+        await cloudinary.uploader.destroy(uploaded.public_id, {
+          resource_type: uploaded.resource_type || "image",
+        });
+      } catch (cleanupError) {
+        console.error("Story cleanup error:", cleanupError);
+      }
+    }
+
     return res.status(500).json({
       message: "Unable to create story",
     });
@@ -68,7 +110,11 @@ export const createStory = async (req, res) => {
 // GET STORIES FROM FOLLOWED USERS AND YOURSELF
 export const getStories = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).select("following closeFriends");
+    const currentUserId = req.user._id;
+
+    const user = await User.findById(currentUserId)
+      .select("following closeFriends")
+      .lean();
 
     if (!user) {
       return res.status(404).json({
@@ -76,70 +122,72 @@ export const getStories = async (req, res) => {
       });
     }
 
-    const userIds = [...new Set([
-      req.user._id.toString(),
-      ...user.following.map((id) => id.toString()),
-      ...(user.closeFriends || []).map((id) => id.toString()),
-    ])];
+    const userIds = [
+      ...new Set([
+        currentUserId.toString(),
+        ...(user.following || []).map(String),
+        ...(user.closeFriends || []).map(String),
+      ]),
+    ];
+
+    const now = new Date();
 
     const stories = await Story.find({
       user: { $in: userIds },
-      expiresAt: { $gt: new Date() },
+      expiresAt: { $gt: now },
+      hiddenFrom: { $ne: currentUserId },
     })
-      .populate("user", "username profilePicture closeFriends followers privacySettings")
-      .sort({ createdAt: 1 });
+      .populate({
+        path: "user",
+        select: "username profilePicture closeFriends",
+      })
+      .sort({ createdAt: 1, _id: 1 })
+      .lean();
 
-    const currentUserId = req.user._id.toString();
+    const currentUserString = currentUserId.toString();
 
-    const visibleStories = stories.filter((story) => {
-      const owner = story.user;
-      if (!owner) return false;
-      if ((story.hiddenFrom || []).some((id) => id.toString() === currentUserId)) return false;
-      if (story.audience === "closeFriends") {
-        return (owner.closeFriends || []).some((id) => id.toString() === currentUserId);
-      }
-      return true;
-    });
+    const visibleStories = stories
+      .filter((story) => {
+        if (!story.user) return false;
 
-    const formattedStories = visibleStories.map((story) => {
-      const isOwner = story.user?._id?.toString() === currentUserId;
-
-      const uniqueViewers = new Map();
-
-      story.viewers.forEach((viewer) => {
-        const viewerId = viewer.user?.toString();
-
-        if (!viewerId) return;
-
-        const existing = uniqueViewers.get(viewerId);
-
-        if (
-          !existing ||
-          new Date(viewer.viewedAt) > new Date(existing.viewedAt)
-        ) {
-          uniqueViewers.set(viewerId, viewer);
+        if (story.audience === "closeFriends") {
+          return (story.user.closeFriends || []).some(
+            (id) => id.toString() === currentUserString,
+          );
         }
+
+        return true;
+      })
+      .map((story) => {
+        const isOwner =
+          story.user._id.toString() === currentUserString;
+
+        const viewers = story.viewers || [];
+
+        const uniqueViewerIds = new Set(
+          viewers
+            .filter((viewer) => viewer.user)
+            .map((viewer) => viewer.user.toString()),
+        );
+
+        const isViewed = uniqueViewerIds.has(currentUserString);
+
+        return {
+          ...story,
+          user: {
+            _id: story.user._id,
+            username: story.user.username,
+            profilePicture: story.user.profilePicture,
+          },
+          isViewed: isOwner || isViewed,
+          viewersCount: isOwner ? uniqueViewerIds.size : undefined,
+          viewers: undefined,
+          hiddenFrom: undefined,
+        };
       });
 
-      const isViewed = uniqueViewers.has(currentUserId);
-
-      const storyData = story.toObject();
-      storyData.user = {
-        _id: story.user._id,
-        username: story.user.username,
-        profilePicture: story.user.profilePicture,
-      };
-      delete storyData.hiddenFrom;
-      return {
-        ...storyData,
-        isViewed: isOwner ? true : isViewed,
-        viewersCount: isOwner ? uniqueViewers.size : undefined,
-        viewers: undefined,
-      };
-    });
-
     return res.status(200).json({
-      stories: formattedStories,
+      stories: visibleStories,
     });
   } catch (error) {
     console.error("Get stories error:", error);
@@ -153,10 +201,21 @@ export const getStories = async (req, res) => {
 // MARK STORY AS VIEWED
 export const viewStory = async (req, res) => {
   try {
+    const { storyId } = req.params;
+    const viewerId = req.user._id;
+
+    if (!isValidId(storyId)) {
+      return res.status(400).json({
+        message: "Invalid story ID",
+      });
+    }
+
     const story = await Story.findOne({
-      _id: req.params.storyId,
+      _id: storyId,
       expiresAt: { $gt: new Date() },
-    });
+    })
+      .select("user audience hiddenFrom viewers")
+      .lean();
 
     if (!story) {
       return res.status(404).json({
@@ -164,53 +223,75 @@ export const viewStory = async (req, res) => {
       });
     }
 
-    const viewerId = req.user._id.toString();
-    const owner = await User.findById(story.user).select("closeFriends followers");
-    if ((story.hiddenFrom || []).some((id) => id.toString() === viewerId)) {
-      return res.status(404).json({ message: "Story not found." });
-    }
-    if (story.audience === "closeFriends" && !owner?.closeFriends?.some((id) => id.toString() === viewerId)) {
-      return res.status(403).json({ message: "This story is for close friends only." });
-    }
-
-    if (story.user.toString() === viewerId) {
+    if (story.user.toString() === viewerId.toString()) {
       return res.status(200).json({
         message: "You cannot view your own story as a viewer",
         viewed: false,
       });
     }
 
-    const viewedAt = new Date();
-
-    // Find every existing record for this viewer.
-    const matchingViewers = story.viewers.filter(
-      (viewer) => viewer.user?.toString() === viewerId,
-    );
-
-    if (matchingViewers.length > 0) {
-      // Keep one record and update its timestamp.
-      const latestViewer = matchingViewers.reduce((latest, current) =>
-        new Date(current.viewedAt) > new Date(latest.viewedAt)
-          ? current
-          : latest,
-      );
-
-      latestViewer.viewedAt = viewedAt;
-
-      // Remove any duplicate records for this same user.
-      story.viewers = story.viewers.filter(
-        (viewer) =>
-          viewer.user?.toString() !== viewerId ||
-          viewer._id.toString() === latestViewer._id.toString(),
-      );
-    } else {
-      story.viewers.push({
-        user: req.user._id,
-        viewedAt,
+    if (
+      (story.hiddenFrom || []).some(
+        (id) => id.toString() === viewerId.toString(),
+      )
+    ) {
+      return res.status(404).json({
+        message: "Story not found.",
       });
     }
 
-    await story.save();
+    if (story.audience === "closeFriends") {
+      const isCloseFriend = await User.exists({
+        _id: story.user,
+        closeFriends: viewerId,
+      });
+
+      if (!isCloseFriend) {
+        return res.status(403).json({
+          message: "This story is for close friends only.",
+        });
+      }
+    }
+
+    const viewedAt = new Date();
+
+    const alreadyViewed = (story.viewers || []).some(
+      (viewer) => viewer.user?.toString() === viewerId.toString(),
+    );
+
+    if (alreadyViewed) {
+      await Story.updateOne(
+        {
+          _id: storyId,
+          expiresAt: { $gt: new Date() },
+          "viewers.user": viewerId,
+        },
+        {
+          $set: {
+            "viewers.$[viewer].viewedAt": viewedAt,
+          },
+        },
+        {
+          arrayFilters: [{ "viewer.user": viewerId }],
+        },
+      );
+    } else {
+      await Story.updateOne(
+        {
+          _id: storyId,
+          expiresAt: { $gt: new Date() },
+          "viewers.user": { $ne: viewerId },
+        },
+        {
+          $push: {
+            viewers: {
+              user: viewerId,
+              viewedAt,
+            },
+          },
+        },
+      );
+    }
 
     return res.status(200).json({
       message: "Story view recorded",
@@ -229,13 +310,24 @@ export const viewStory = async (req, res) => {
 // GET STORY VIEWERS (ONLY STORY OWNER)
 export const getStoryViewers = async (req, res) => {
   try {
+    const { storyId } = req.params;
+
+    if (!isValidId(storyId)) {
+      return res.status(400).json({
+        message: "Invalid story ID",
+      });
+    }
+
     const story = await Story.findOne({
-      _id: req.params.storyId,
+      _id: storyId,
       expiresAt: { $gt: new Date() },
-    }).populate({
-      path: "viewers.user",
-      select: "username profilePicture",
-    });
+    })
+      .select("user viewers")
+      .populate({
+        path: "viewers.user",
+        select: "username profilePicture",
+      })
+      .lean();
 
     if (!story) {
       return res.status(404).json({
@@ -249,11 +341,10 @@ export const getStoryViewers = async (req, res) => {
       });
     }
 
-    // Return only the latest record for each user.
     const uniqueViewers = new Map();
 
-    story.viewers.forEach((viewer) => {
-      if (!viewer.user) return;
+    for (const viewer of story.viewers || []) {
+      if (!viewer.user) continue;
 
       const viewerId = viewer.user._id.toString();
       const existing = uniqueViewers.get(viewerId);
@@ -264,10 +355,13 @@ export const getStoryViewers = async (req, res) => {
       ) {
         uniqueViewers.set(viewerId, viewer);
       }
-    });
+    }
 
     const viewers = Array.from(uniqueViewers.values())
-      .sort((a, b) => new Date(b.viewedAt) - new Date(a.viewedAt))
+      .sort(
+        (a, b) =>
+          new Date(b.viewedAt) - new Date(a.viewedAt),
+      )
       .map((viewer) => ({
         _id: viewer.user._id,
         username: viewer.user.username,
@@ -291,7 +385,16 @@ export const getStoryViewers = async (req, res) => {
 // DELETE STORY
 export const deleteStory = async (req, res) => {
   try {
-    const story = await Story.findById(req.params.storyId);
+    const { storyId } = req.params;
+
+    if (!isValidId(storyId)) {
+      return res.status(400).json({
+        message: "Invalid story ID",
+      });
+    }
+
+    const story = await Story.findById(storyId)
+      .select("user publicId mediaType");
 
     if (!story) {
       return res.status(404).json({
@@ -305,9 +408,14 @@ export const deleteStory = async (req, res) => {
       });
     }
 
-    await cloudinary.uploader.destroy(story.publicId, {
-      resource_type: story.mediaType === "video" ? "video" : "image",
-    });
+    try {
+      await cloudinary.uploader.destroy(story.publicId, {
+        resource_type:
+          story.mediaType === "video" ? "video" : "image",
+      });
+    } catch (cloudinaryError) {
+      console.error("Story Cloudinary delete error:", cloudinaryError);
+    }
 
     await story.deleteOne();
 

@@ -7,16 +7,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "baateinexpo",
     "userInterfaceStyle": "light",
-    "statusBar": {
-      "backgroundColor": "#FFFFFF",
-      "barStyle": "dark-content",
-      "translucent": false
-    },
-    "androidNavigationBar": {
-      "backgroundColor": "#FFFFFF",
-      "barStyle": "dark-content",
-      "enforceContrast": false
-    },
     "ios": {
       "icon": "./assets/images/icon.png"
     },
@@ -38,11 +28,20 @@
     "plugins": [
       "expo-router",
       [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ],
+      [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#FFFFFF",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 180
         }
       ],
       "expo-secure-store",

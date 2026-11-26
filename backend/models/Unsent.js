@@ -18,12 +18,11 @@ const reactionSchema = new mongoose.Schema(
 
 const unsentSchema = new mongoose.Schema(
   {
-    // PRIVATE: Never expose this field in anonymous API responses.
+    // Private field. Never expose in anonymous API responses.
     author: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
-      index: true,
     },
 
     content: {
@@ -64,6 +63,18 @@ const unsentSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+// Efficiently retrieve a user's own Unsent posts.
+unsentSchema.index({
+  author: 1,
+  createdAt: -1,
+});
+
+// Efficiently retrieve posts by visibility and creation date.
+unsentSchema.index({
+  visibility: 1,
+  createdAt: -1,
+});
 
 const Unsent = mongoose.model("Unsent", unsentSchema);
 

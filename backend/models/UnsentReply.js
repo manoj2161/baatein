@@ -2,19 +2,17 @@ import mongoose from "mongoose";
 
 const unsentReplySchema = new mongoose.Schema(
   {
-    // PRIVATE: Never expose this field in anonymous API responses.
+    // Private: never expose in anonymous API responses.
     author: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
-      index: true,
     },
 
     unsent: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Unsent",
       required: true,
-      index: true,
     },
 
     content: {
@@ -32,6 +30,18 @@ const unsentReplySchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+// Efficiently retrieve replies for an Unsent post chronologically.
+unsentReplySchema.index({
+  unsent: 1,
+  createdAt: 1,
+  _id: 1,
+});
+
+// Supports queries that retrieve or delete replies by author.
+unsentReplySchema.index({
+  author: 1,
+});
 
 const UnsentReply = mongoose.model("UnsentReply", unsentReplySchema);
 

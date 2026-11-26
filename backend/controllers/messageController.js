@@ -16,11 +16,8 @@ const uploadMessageMedia = (file) => {
         resource_type: resourceType,
       },
       (error, result) => {
-        if (error) {
-          reject(error);
-        } else {
-          resolve(result);
-        }
+        if (error) reject(error);
+        else resolve(result);
       },
     );
 
@@ -30,24 +27,20 @@ const uploadMessageMedia = (file) => {
 
 // CHECK WHETHER EITHER USER HAS BLOCKED THE OTHER
 const isBlockedBetweenUsers = async (userId1, userId2) => {
-  const [user1, user2] = await Promise.all([
-    User.findById(userId1).select("blockedUsers"),
-    User.findById(userId2).select("blockedUsers"),
+  if (!userId1 || !userId2) return true;
+
+  const [user1BlocksUser2, user2BlocksUser1] = await Promise.all([
+    User.exists({
+      _id: userId1,
+      blockedUsers: userId2,
+    }),
+    User.exists({
+      _id: userId2,
+      blockedUsers: userId1,
+    }),
   ]);
 
-  if (!user1 || !user2) {
-    return true;
-  }
-
-  const user1BlocksUser2 = user1.blockedUsers?.some(
-    (id) => id.toString() === userId2.toString(),
-  );
-
-  const user2BlocksUser1 = user2.blockedUsers?.some(
-    (id) => id.toString() === userId1.toString(),
-  );
-
-  return user1BlocksUser2 || user2BlocksUser1;
+  return Boolean(user1BlocksUser2 || user2BlocksUser1);
 };
 
 // GET OTHER PARTICIPANT FROM CONVERSATION
@@ -55,6 +48,151 @@ const getOtherParticipantId = (conversation, currentUserId) => {
   return conversation.participants.find(
     (id) => id.toString() !== currentUserId.toString(),
   );
+};
+
+// GET ACTIVE OR ARCHIVED CONVERSATIONS
+// Uses batched queries to avoid N+1 database requests.
+const getConversationList = async (userId, archived = false) => {
+  const conversationFilter = {
+    participants: userId,
+    archivedBy: archived ? userId : { $ne: userId },
+    deletedBy: { $ne: userId },
+  };
+
+  const conversations = await Conversation.find(conversationFilter)
+    .populate("participants", "username profilePicture lastSeen")
+    .populate("lastMessage")
+    .sort({ updatedAt: -1, _id: -1 })
+    .lean();
+
+  if (conversations.length === 0) return [];
+
+  const conversationIds = conversations.map((item) => item._id);
+
+  const otherUserIds = [
+    ...new Map(
+      conversations
+        .map((conversation) => {
+          const otherId = getOtherParticipantId(conversation, userId);
+          return otherId ? [otherId.toString(), otherId] : null;
+        })
+        .filter(Boolean),
+    ).values(),
+  ];
+
+  // Fetch the current user's blocked list and users who blocked them.
+  const [currentUser, usersWhoBlockedCurrentUser] = await Promise.all([
+    User.findById(userId).select("blockedUsers").lean(),
+    User.find({
+      _id: { $in: otherUserIds },
+      blockedUsers: userId,
+    })
+      .select("_id")
+      .lean(),
+  ]);
+
+  const blockedIds = new Set(
+    (currentUser?.blockedUsers || []).map((id) => id.toString()),
+  );
+
+  usersWhoBlockedCurrentUser.forEach((user) => {
+    blockedIds.add(user._id.toString());
+  });
+
+  // Fetch unread counts for all conversations in one aggregation.
+  const unreadResults = await Message.aggregate([
+    {
+      $match: {
+        conversation: { $in: conversationIds },
+        sender: { $ne: userId },
+        isRead: false,
+        deletedFor: { $ne: userId },
+      },
+    },
+    {
+      $group: {
+        _id: "$conversation",
+        unreadCount: { $sum: 1 },
+      },
+    },
+  ]);
+
+  const unreadCounts = new Map(
+    unreadResults.map((item) => [item._id.toString(), item.unreadCount]),
+  );
+
+  // Find conversations whose latest message is hidden from this user.
+  const hiddenLastMessageConversationIds = conversations
+    .filter((conversation) => {
+      const otherId = getOtherParticipantId(conversation, userId);
+      const isBlocked = otherId && blockedIds.has(otherId.toString());
+
+      return (
+        !isBlocked &&
+        conversation.lastMessage &&
+        conversation.lastMessage.deletedFor?.some(
+          (id) => id.toString() === userId.toString(),
+        )
+      );
+    })
+    .map((conversation) => conversation._id);
+
+  // Fetch the latest visible message for all affected conversations together.
+  const visibleLastMessages =
+    hiddenLastMessageConversationIds.length > 0
+      ? await Message.aggregate([
+          {
+            $match: {
+              conversation: {
+                $in: hiddenLastMessageConversationIds,
+              },
+              deletedFor: { $ne: userId },
+            },
+          },
+          {
+            $sort: {
+              createdAt: -1,
+              _id: -1,
+            },
+          },
+          {
+            $group: {
+              _id: "$conversation",
+              message: { $first: "$$ROOT" },
+            },
+          },
+        ])
+      : [];
+
+  const visibleMessageMap = new Map(
+    visibleLastMessages.map((item) => [item._id.toString(), item.message]),
+  );
+
+  return conversations.map((conversation) => {
+    const otherId = getOtherParticipantId(conversation, userId);
+    const isBlocked = otherId ? blockedIds.has(otherId.toString()) : false;
+
+    const conversationData = { ...conversation };
+
+    if (isBlocked) {
+      conversationData.lastMessage = null;
+    } else if (
+      conversationData.lastMessage?.deletedFor?.some(
+        (id) => id.toString() === userId.toString(),
+      )
+    ) {
+      conversationData.lastMessage =
+        visibleMessageMap.get(conversation._id.toString()) || null;
+    }
+
+    return {
+      ...conversationData,
+      unreadCount: isBlocked
+        ? 0
+        : unreadCounts.get(conversation._id.toString()) || 0,
+      isBlocked,
+    };
+  });
 };
 
 // CREATE OR GET CONVERSATION
@@ -73,7 +211,9 @@ export const createConversation = async (req, res) => {
       });
     }
 
-    const otherUser = await User.findById(userId);
+    const otherUser = await User.findById(userId).select(
+      "followers privacySettings",
+    );
 
     if (!otherUser) {
       return res.status(404).json({
@@ -81,18 +221,25 @@ export const createConversation = async (req, res) => {
       });
     }
 
-    const blocked = await isBlockedBetweenUsers(currentUserId, userId);
-
-    if (blocked) {
+    if (await isBlockedBetweenUsers(currentUserId, userId)) {
       return res.status(403).json({
         message: "You cannot start a conversation with this user.",
       });
     }
 
-    const followsRecipient = (otherUser.followers || []).some((id) => id.toString() === currentUserId.toString());
+    const followsRecipient = (otherUser.followers || []).some(
+      (id) => id.toString() === currentUserId.toString(),
+    );
+
     const messageRule = otherUser.privacySettings?.whoCanMessage || "everyone";
-    if (messageRule === "nobody" || (messageRule === "followers" && !followsRecipient)) {
-      return res.status(403).json({ message: "This user is not accepting messages from your account." });
+
+    if (
+      messageRule === "nobody" ||
+      (messageRule === "followers" && !followsRecipient)
+    ) {
+      return res.status(403).json({
+        message: "This user is not accepting messages from your account.",
+      });
     }
 
     let conversation = await Conversation.findOne({
@@ -123,9 +270,7 @@ export const createConversation = async (req, res) => {
       "username profilePicture lastSeen",
     );
 
-    return res.status(200).json({
-      conversation,
-    });
+    return res.status(200).json({ conversation });
   } catch (error) {
     console.error("Create conversation error:", error);
 
@@ -138,62 +283,9 @@ export const createConversation = async (req, res) => {
 // GET ACTIVE INBOX CONVERSATIONS
 export const getConversations = async (req, res) => {
   try {
-    const userId = req.user._id;
+    const conversations = await getConversationList(req.user._id, false);
 
-    const conversations = await Conversation.find({
-      participants: userId,
-      archivedBy: { $ne: userId },
-      deletedBy: { $ne: userId },
-    })
-      .populate("participants", "username profilePicture lastSeen")
-      .populate("lastMessage")
-      .sort({ updatedAt: -1 });
-
-    const conversationsWithUnreadCount = await Promise.all(
-      conversations.map(async (conversation) => {
-        const otherUserId = getOtherParticipantId(conversation, userId);
-
-        const blocked = otherUserId
-          ? await isBlockedBetweenUsers(userId, otherUserId)
-          : false;
-
-        const unreadCount = blocked
-          ? 0
-          : await Message.countDocuments({
-              conversation: conversation._id,
-              sender: { $ne: userId },
-              isRead: false,
-              deletedFor: { $ne: userId },
-            });
-
-        const conversationData = conversation.toObject();
-
-        if (blocked) {
-          conversationData.lastMessage = null;
-        } else if (
-          conversationData.lastMessage?.deletedFor?.some(
-            (id) => String(id) === String(userId),
-          )
-        ) {
-          const visibleLastMessage = await Message.findOne({
-            conversation: conversation._id,
-            deletedFor: { $ne: userId },
-          }).sort({ createdAt: -1 });
-
-          conversationData.lastMessage = visibleLastMessage;
-        }
-
-        return {
-          ...conversationData,
-          unreadCount,
-          isBlocked: blocked,
-        };
-      }),
-    );
-
-    return res.status(200).json({
-      conversations: conversationsWithUnreadCount,
-    });
+    return res.status(200).json({ conversations });
   } catch (error) {
     console.error("Get conversations error:", error);
 
@@ -206,62 +298,9 @@ export const getConversations = async (req, res) => {
 // GET ARCHIVED CONVERSATIONS
 export const getArchivedConversations = async (req, res) => {
   try {
-    const userId = req.user._id;
+    const conversations = await getConversationList(req.user._id, true);
 
-    const conversations = await Conversation.find({
-      participants: userId,
-      archivedBy: userId,
-      deletedBy: { $ne: userId },
-    })
-      .populate("participants", "username profilePicture lastSeen")
-      .populate("lastMessage")
-      .sort({ updatedAt: -1 });
-
-    const conversationsWithUnreadCount = await Promise.all(
-      conversations.map(async (conversation) => {
-        const otherUserId = getOtherParticipantId(conversation, userId);
-
-        const blocked = otherUserId
-          ? await isBlockedBetweenUsers(userId, otherUserId)
-          : false;
-
-        const unreadCount = blocked
-          ? 0
-          : await Message.countDocuments({
-              conversation: conversation._id,
-              sender: { $ne: userId },
-              isRead: false,
-              deletedFor: { $ne: userId },
-            });
-
-        const conversationData = conversation.toObject();
-
-        if (blocked) {
-          conversationData.lastMessage = null;
-        } else if (
-          conversationData.lastMessage?.deletedFor?.some(
-            (id) => String(id) === String(userId),
-          )
-        ) {
-          const visibleLastMessage = await Message.findOne({
-            conversation: conversation._id,
-            deletedFor: { $ne: userId },
-          }).sort({ createdAt: -1 });
-
-          conversationData.lastMessage = visibleLastMessage;
-        }
-
-        return {
-          ...conversationData,
-          unreadCount,
-          isBlocked: blocked,
-        };
-      }),
-    );
-
-    return res.status(200).json({
-      conversations: conversationsWithUnreadCount,
-    });
+    return res.status(200).json({ conversations });
   } catch (error) {
     console.error("Get archived conversations error:", error);
 
@@ -274,17 +313,13 @@ export const getArchivedConversations = async (req, res) => {
 // ARCHIVE CONVERSATION
 export const archiveConversation = async (req, res) => {
   try {
-    const userId = req.user._id;
-
     const conversation = await Conversation.findOneAndUpdate(
       {
         _id: req.params.conversationId,
-        participants: userId,
+        participants: req.user._id,
       },
       {
-        $addToSet: {
-          archivedBy: userId,
-        },
+        $addToSet: { archivedBy: req.user._id },
       },
       { new: true },
     );
@@ -310,17 +345,15 @@ export const archiveConversation = async (req, res) => {
 // UNARCHIVE CONVERSATION
 export const unarchiveConversation = async (req, res) => {
   try {
-    const userId = req.user._id;
-
     const conversation = await Conversation.findOneAndUpdate(
       {
         _id: req.params.conversationId,
-        participants: userId,
+        participants: req.user._id,
       },
       {
         $pull: {
-          archivedBy: userId,
-          deletedBy: userId,
+          archivedBy: req.user._id,
+          deletedBy: req.user._id,
         },
       },
       { new: true },
@@ -347,20 +380,14 @@ export const unarchiveConversation = async (req, res) => {
 // DELETE CONVERSATION FOR CURRENT USER ONLY
 export const deleteConversation = async (req, res) => {
   try {
-    const userId = req.user._id;
-
     const conversation = await Conversation.findOneAndUpdate(
       {
         _id: req.params.conversationId,
-        participants: userId,
+        participants: req.user._id,
       },
       {
-        $addToSet: {
-          deletedBy: userId,
-        },
-        $pull: {
-          archivedBy: userId,
-        },
+        $addToSet: { deletedBy: req.user._id },
+        $pull: { archivedBy: req.user._id },
       },
       { new: true },
     );
@@ -398,7 +425,9 @@ export const getMessages = async (req, res) => {
     const conversation = await Conversation.findOne({
       _id: conversationId,
       participants: userId,
-    });
+    })
+      .select("participants")
+      .lean();
 
     if (!conversation) {
       return res.status(404).json({
@@ -407,9 +436,8 @@ export const getMessages = async (req, res) => {
     }
 
     const otherUserId = getOtherParticipantId(conversation, userId);
-    const blocked = await isBlockedBetweenUsers(userId, otherUserId);
 
-    if (blocked) {
+    if (await isBlockedBetweenUsers(userId, otherUserId)) {
       return res.status(403).json({
         message: "You cannot access this conversation.",
       });
@@ -419,15 +447,17 @@ export const getMessages = async (req, res) => {
       conversation: conversation._id,
       deletedFor: { $ne: userId },
     })
+      .select(
+        "conversation sender text mediaUrl mediaType isRead readAt isDeletedForEveryone deletedAt createdAt updatedAt",
+      )
       .populate("sender", "username profilePicture")
-      .sort({ createdAt: -1 })
-      .limit(200);
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(200)
+      .lean();
 
     messages.reverse();
 
-    return res.status(200).json({
-      messages,
-    });
+    return res.status(200).json({ messages });
   } catch (error) {
     console.error("Get messages error:", error);
 
@@ -439,6 +469,8 @@ export const getMessages = async (req, res) => {
 
 // SEND TEXT, IMAGE, OR VIDEO MESSAGE
 export const sendMessage = async (req, res) => {
+  let uploadedMedia;
+
   try {
     const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
 
@@ -449,6 +481,12 @@ export const sendMessage = async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(conversationId)) {
       return res.status(400).json({
         message: "Invalid conversation ID",
+      });
+    }
+
+    if (text.length > 5000) {
+      return res.status(400).json({
+        message: "Message cannot exceed 5000 characters",
       });
     }
 
@@ -477,27 +515,42 @@ export const sendMessage = async (req, res) => {
       });
     }
 
-    const blocked = await isBlockedBetweenUsers(currentUserId, otherUserId);
-
-    if (blocked) {
+    if (await isBlockedBetweenUsers(currentUserId, otherUserId)) {
       return res.status(403).json({
         message: "You cannot send messages to this user.",
       });
     }
 
-    const recipient = await User.findById(otherUserId).select("followers privacySettings");
-    const followsRecipient = (recipient?.followers || []).some((id) => id.toString() === currentUserId.toString());
-    const messageRule = recipient?.privacySettings?.whoCanMessage || "everyone";
-    if (messageRule === "nobody" || (messageRule === "followers" && !followsRecipient)) {
-      return res.status(403).json({ message: "This user is not accepting messages from your account." });
+    const recipient = await User.findById(otherUserId).select(
+      "followers privacySettings",
+    );
+
+    if (!recipient) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    const followsRecipient = (recipient.followers || []).some(
+      (id) => id.toString() === currentUserId.toString(),
+    );
+
+    const messageRule = recipient.privacySettings?.whoCanMessage || "everyone";
+
+    if (
+      messageRule === "nobody" ||
+      (messageRule === "followers" && !followsRecipient)
+    ) {
+      return res.status(403).json({
+        message: "This user is not accepting messages from your account.",
+      });
     }
 
     let mediaUrl = "";
     let mediaType = "none";
 
     if (file) {
-      const uploadedMedia = await uploadMessageMedia(file);
-
+      uploadedMedia = await uploadMessageMedia(file);
       mediaUrl = uploadedMedia.secure_url;
       mediaType = file.mimetype.startsWith("video/") ? "video" : "image";
     }
@@ -510,23 +563,20 @@ export const sendMessage = async (req, res) => {
       mediaType,
     });
 
-    conversation.lastMessage = newMessage._id;
-
-    // Restore the conversation in the sender's inbox.
-    conversation.archivedBy = conversation.archivedBy.filter(
-      (id) => id.toString() !== currentUserId.toString(),
+    await Conversation.updateOne(
+      { _id: conversation._id },
+      {
+        $set: { lastMessage: newMessage._id },
+        $pull: {
+          archivedBy: currentUserId,
+          deletedBy: currentUserId,
+        },
+        $currentDate: { updatedAt: true },
+      },
     );
-
-    conversation.deletedBy = conversation.deletedBy.filter(
-      (id) => id.toString() !== currentUserId.toString(),
-    );
-
-    await conversation.save();
 
     await newMessage.populate("sender", "username profilePicture");
 
-    // Deliver the complete message, including mediaUrl and mediaType,
-    // to both participants through their Socket.IO rooms.
     const io = req.app.get("io");
 
     if (io) {
@@ -540,6 +590,17 @@ export const sendMessage = async (req, res) => {
       newMessage,
     });
   } catch (error) {
+    // Remove uploaded media if message creation failed.
+    if (uploadedMedia?.public_id) {
+      try {
+        await cloudinary.uploader.destroy(uploadedMedia.public_id, {
+          resource_type: uploadedMedia.resource_type || "image",
+        });
+      } catch (cleanupError) {
+        console.error("Message media cleanup error:", cleanupError);
+      }
+    }
+
     console.error("Send message error:", error);
 
     return res.status(500).json({
@@ -566,10 +627,14 @@ export const deleteMessagesForEveryone = async (req, res) => {
       });
     }
 
+    const uniqueMessageIds = [...new Set(messageIds.map(String))];
+
     const conversation = await Conversation.findOne({
       _id: conversationId,
       participants: userId,
-    });
+    })
+      .select("participants")
+      .lean();
 
     if (!conversation) {
       return res.status(404).json({
@@ -578,13 +643,13 @@ export const deleteMessagesForEveryone = async (req, res) => {
     }
 
     const messages = await Message.find({
-      _id: { $in: messageIds },
+      _id: { $in: uniqueMessageIds },
       conversation: conversationId,
       sender: userId,
       isDeletedForEveryone: false,
-    });
+    }).select("_id");
 
-    if (messages.length !== messageIds.length) {
+    if (messages.length !== uniqueMessageIds.length) {
       return res.status(400).json({
         message: "You can only delete your own messages for everyone",
       });
@@ -592,7 +657,7 @@ export const deleteMessagesForEveryone = async (req, res) => {
 
     await Message.updateMany(
       {
-        _id: { $in: messageIds },
+        _id: { $in: uniqueMessageIds },
         conversation: conversationId,
         sender: userId,
       },
@@ -608,9 +673,11 @@ export const deleteMessagesForEveryone = async (req, res) => {
     );
 
     const deletedMessages = await Message.find({
-      _id: { $in: messageIds },
+      _id: { $in: uniqueMessageIds },
       conversation: conversationId,
-    }).populate("sender", "username profilePicture");
+    })
+      .populate("sender", "username profilePicture")
+      .lean();
 
     const io = req.app.get("io");
 
@@ -619,7 +686,7 @@ export const deleteMessagesForEveryone = async (req, res) => {
         io.to(participantId.toString()).emit("messagesDeleted", {
           conversationId: conversationId.toString(),
           messages: deletedMessages,
-          messageIds: messageIds.map(String),
+          messageIds: uniqueMessageIds,
         });
       });
     }
@@ -627,7 +694,7 @@ export const deleteMessagesForEveryone = async (req, res) => {
     return res.status(200).json({
       message: "Messages deleted for everyone",
       messages: deletedMessages,
-      messageIds: messageIds.map(String),
+      messageIds: uniqueMessageIds,
     });
   } catch (error) {
     console.error("Delete messages for everyone error:", error);
@@ -656,10 +723,14 @@ export const deleteMessagesForMe = async (req, res) => {
       });
     }
 
+    const uniqueMessageIds = [...new Set(messageIds.map(String))];
+
     const conversation = await Conversation.findOne({
       _id: conversationId,
       participants: userId,
-    });
+    })
+      .select("_id")
+      .lean();
 
     if (!conversation) {
       return res.status(404).json({
@@ -668,11 +739,11 @@ export const deleteMessagesForMe = async (req, res) => {
     }
 
     const messages = await Message.find({
-      _id: { $in: messageIds },
+      _id: { $in: uniqueMessageIds },
       conversation: conversationId,
     }).select("_id");
 
-    if (messages.length !== messageIds.length) {
+    if (messages.length !== uniqueMessageIds.length) {
       return res.status(400).json({
         message: "One or more messages were not found",
       });
@@ -680,19 +751,17 @@ export const deleteMessagesForMe = async (req, res) => {
 
     await Message.updateMany(
       {
-        _id: { $in: messageIds },
+        _id: { $in: uniqueMessageIds },
         conversation: conversationId,
       },
       {
-        $addToSet: {
-          deletedFor: userId,
-        },
+        $addToSet: { deletedFor: userId },
       },
     );
 
     return res.status(200).json({
       message: "Messages deleted from your chat",
-      messageIds: messageIds.map(String),
+      messageIds: uniqueMessageIds,
     });
   } catch (error) {
     console.error("Delete messages for me error:", error);
@@ -718,7 +787,9 @@ export const markMessagesAsRead = async (req, res) => {
     const conversation = await Conversation.findOne({
       _id: conversationId,
       participants: userId,
-    });
+    })
+      .select("participants")
+      .lean();
 
     if (!conversation) {
       return res.status(404).json({
@@ -727,15 +798,15 @@ export const markMessagesAsRead = async (req, res) => {
     }
 
     const otherUserId = getOtherParticipantId(conversation, userId);
-    const blocked = await isBlockedBetweenUsers(userId, otherUserId);
 
-    if (blocked) {
+    if (await isBlockedBetweenUsers(userId, otherUserId)) {
       return res.status(403).json({
         message: "You cannot access this conversation.",
       });
     }
 
-    const reader = await User.findById(userId).select("privacySettings");
+    const reader = await User.findById(userId).select("privacySettings").lean();
+
     const sendReadReceipt = reader?.privacySettings?.readReceipts !== false;
 
     const unreadMessages = await Message.find({
@@ -753,13 +824,14 @@ export const markMessagesAsRead = async (req, res) => {
       });
     }
 
-    const messageIds = unreadMessages.map((message) => message._id.toString());
+    const messageObjectIds = unreadMessages.map((message) => message._id);
+    const messageIds = messageObjectIds.map((id) => id.toString());
 
     await Message.updateMany(
       {
-        _id: {
-          $in: unreadMessages.map((message) => message._id),
-        },
+        _id: { $in: messageObjectIds },
+        conversation: conversationId,
+        sender: { $ne: userId },
       },
       {
         $set: {
@@ -774,7 +846,9 @@ export const markMessagesAsRead = async (req, res) => {
     if (io) {
       if (sendReadReceipt) {
         const senderIds = [
-          ...new Set(unreadMessages.map((message) => message.sender.toString())),
+          ...new Set(
+            unreadMessages.map((message) => message.sender.toString()),
+          ),
         ];
 
         senderIds.forEach((senderId) => {
@@ -793,7 +867,9 @@ export const markMessagesAsRead = async (req, res) => {
     }
 
     return res.status(200).json({
-      message: sendReadReceipt ? "Messages marked as read" : "Messages marked as read without sending receipts",
+      message: sendReadReceipt
+        ? "Messages marked as read"
+        : "Messages marked as read without sending receipts",
       messageIds,
       unreadCount: 0,
       receiptsDisabled: !sendReadReceipt,

@@ -39,6 +39,27 @@ const notificationSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// Fetch a user's notifications, newest first.
+notificationSchema.index({
+  recipient: 1,
+  createdAt: -1,
+});
+
+// Fetch unread notifications for a user.
+notificationSchema.index({
+  recipient: 1,
+  isRead: 1,
+  createdAt: -1,
+});
+
+// Find and delete a specific like notification.
+notificationSchema.index({
+  recipient: 1,
+  sender: 1,
+  post: 1,
+  type: 1,
+});
+
 const Notification = mongoose.model("Notification", notificationSchema);
 
 export default Notification;

@@ -7,36 +7,41 @@ const messageSchema = new mongoose.Schema(
       ref: "Conversation",
       required: true,
     },
+
     sender: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
     },
+
     text: {
       type: String,
       trim: true,
       maxlength: 5000,
       default: "",
     },
+
     mediaUrl: {
       type: String,
       default: "",
     },
+
     mediaType: {
       type: String,
       enum: ["image", "video", "none"],
       default: "none",
     },
+
     isRead: {
       type: Boolean,
       default: false,
     },
+
     readAt: {
       type: Date,
       default: null,
     },
 
-    // Users who have hidden this message from their own chat.
     deletedFor: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -44,11 +49,11 @@ const messageSchema = new mongoose.Schema(
       },
     ],
 
-    // Message remains in MongoDB but its content is hidden for everyone.
     isDeletedForEveryone: {
       type: Boolean,
       default: false,
     },
+
     deletedAt: {
       type: Date,
       default: null,
@@ -56,6 +61,26 @@ const messageSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+// Load conversation messages in chronological order.
+messageSchema.index({
+  conversation: 1,
+  createdAt: -1,
+});
+
+// Find unread messages in a conversation.
+messageSchema.index({
+  conversation: 1,
+  isRead: 1,
+  sender: 1,
+});
+
+// Find messages hidden by a particular user.
+messageSchema.index({
+  conversation: 1,
+  deletedFor: 1,
+  createdAt: -1,
+});
 
 const Message = mongoose.model("Message", messageSchema);
 

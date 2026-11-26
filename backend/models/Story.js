@@ -30,10 +30,12 @@ const storySchema = new mongoose.Schema(
       default: "followers",
     },
 
-    hiddenFrom: [{
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-    }],
+    hiddenFrom: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
 
     viewers: [
       {
@@ -58,6 +60,15 @@ const storySchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+// Find active stories belonging to selected users.
+storySchema.index({ user: 1, expiresAt: 1, createdAt: 1 });
+
+// Find stories by user, newest first.
+storySchema.index({ user: 1, createdAt: -1 });
+
+// Find a viewer's records within a story.
+storySchema.index({ _id: 1, "viewers.user": 1 });
 
 const Story = mongoose.model("Story", storySchema);
 

@@ -3,27 +3,25 @@ import Unsent from "../models/Unsent.js";
 import UnsentReply from "../models/UnsentReply.js";
 import User from "../models/User.js";
 
+// CHECK WHETHER EITHER USER HAS BLOCKED THE OTHER
 const isBlockedBetweenUsers = async (userId1, userId2) => {
-  const users = await User.find({
-    _id: { $in: [userId1, userId2] },
-  }).select("_id blockedUsers");
+  if (!userId1 || !userId2) return true;
 
-  if (users.length !== 2) return true;
+  const [firstBlocksSecond, secondBlocksFirst] = await Promise.all([
+    User.exists({
+      _id: userId1,
+      blockedUsers: userId2,
+    }),
+    User.exists({
+      _id: userId2,
+      blockedUsers: userId1,
+    }),
+  ]);
 
-  const firstUser = users.find(
-    (user) => user._id.toString() === userId1.toString(),
-  );
-
-  const secondUser = users.find(
-    (user) => user._id.toString() === userId2.toString(),
-  );
-
-  return (
-    firstUser.blockedUsers.some((id) => id.toString() === userId2.toString()) ||
-    secondUser.blockedUsers.some((id) => id.toString() === userId1.toString())
-  );
+  return Boolean(firstBlocksSecond || secondBlocksFirst);
 };
 
+// CHECK ACCESS TO AN UNSENT MESSAGE
 const canAccessUnsent = async (unsent, currentUserId) => {
   const authorId = unsent.author?._id || unsent.author;
 
@@ -36,11 +34,10 @@ const canAccessUnsent = async (unsent, currentUserId) => {
   }
 
   if (unsent.visibility === "followers") {
-    const author = await User.findById(authorId).select("followers");
-
-    const isFollower = author?.followers.some(
-      (id) => id.toString() === currentUserId.toString(),
-    );
+    const isFollower = await User.exists({
+      _id: authorId,
+      followers: currentUserId,
+    });
 
     if (!isFollower) {
       return { allowed: false, reason: "followers" };
@@ -50,6 +47,7 @@ const canAccessUnsent = async (unsent, currentUserId) => {
   return { allowed: true };
 };
 
+// FORMAT UNSENT RESPONSE
 const formatUnsent = (unsent, currentUserId) => {
   const isAnonymous = unsent.visibility === "anonymous";
   const author = unsent.author;
@@ -57,6 +55,7 @@ const formatUnsent = (unsent, currentUserId) => {
 
   const isReacted = reactions.some((reaction) => {
     const reactionUserId = reaction.user?._id || reaction.user;
+
     return reactionUserId?.toString() === currentUserId.toString();
   });
 
@@ -89,6 +88,7 @@ const formatUnsent = (unsent, currentUserId) => {
   };
 };
 
+// FORMAT ANONYMOUS REPLY
 const formatUnsentReply = (reply, currentUserId) => ({
   _id: reply._id,
   content: reply.content,
@@ -125,7 +125,9 @@ export const createUnsent = async (req, res) => {
       });
     }
 
-    if (content.trim().length > 5000) {
+    const trimmedContent = content.trim();
+
+    if (trimmedContent.length > 5000) {
       return res.status(400).json({
         message: "Message cannot exceed 5000 characters.",
       });
@@ -145,7 +147,7 @@ export const createUnsent = async (req, res) => {
 
     const unsent = await Unsent.create({
       author: req.user._id,
-      content: content.trim(),
+      content: trimmedContent,
       category,
       visibility,
     });
@@ -170,9 +172,9 @@ export const getUnsentFeed = async (req, res) => {
   try {
     const currentUserId = req.user._id;
 
-    const currentUser = await User.findById(currentUserId).select(
-      "following blockedUsers",
-    );
+    const currentUser = await User.findById(currentUserId)
+      .select("following blockedUsers")
+      .lean();
 
     if (!currentUser) {
       return res.status(404).json({
@@ -180,11 +182,14 @@ export const getUnsentFeed = async (req, res) => {
       });
     }
 
-    const blockedByUsers = await User.find({
+    const blockedByUsers = await User.distinct("_id", {
       blockedUsers: currentUserId,
-    }).distinct("_id");
+    });
 
-    const excludedIds = [...currentUser.blockedUsers, ...blockedByUsers];
+    const excludedIds = [
+      ...(currentUser.blockedUsers || []),
+      ...blockedByUsers,
+    ];
 
     const unsentMessages = await Unsent.find({
       author: { $nin: excludedIds },
@@ -197,8 +202,11 @@ export const getUnsentFeed = async (req, res) => {
         },
       ],
     })
+      .select(
+        "author content category visibility reactions replyCount createdAt updatedAt",
+      )
       .populate("author", "username fullName profilePicture")
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
       .limit(50)
       .lean();
 
@@ -225,8 +233,11 @@ export const getMyUnsent = async (req, res) => {
     const unsentMessages = await Unsent.find({
       author: req.user._id,
     })
+      .select(
+        "author content category visibility reactions replyCount createdAt updatedAt",
+      )
       .populate("author", "username fullName profilePicture")
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
       .lean();
 
     return res.status(200).json({
@@ -255,7 +266,9 @@ export const toggleUnsentReaction = async (req, res) => {
       });
     }
 
-    const unsent = await Unsent.findById(unsentId);
+    const unsent = await Unsent.findById(unsentId)
+      .select("author visibility")
+      .lean();
 
     if (!unsent) {
       return res.status(404).json({
@@ -274,27 +287,61 @@ export const toggleUnsentReaction = async (req, res) => {
       });
     }
 
-    const existingReaction = unsent.reactions.find(
-      (reaction) => reaction.user.toString() === currentUserId.toString(),
+    // Atomically remove an existing reaction.
+    const removed = await Unsent.updateOne(
+      {
+        _id: unsentId,
+        "reactions.user": currentUserId,
+      },
+      {
+        $pull: {
+          reactions: { user: currentUserId },
+        },
+      },
     );
 
-    if (existingReaction) {
-      unsent.reactions = unsent.reactions.filter(
-        (reaction) => reaction.user.toString() !== currentUserId.toString(),
-      );
+    let isReacted;
+
+    if (removed.modifiedCount > 0) {
+      isReacted = false;
     } else {
-      unsent.reactions.push({
-        user: currentUserId,
-        type: "felt",
+      // Add the reaction only if it does not already exist.
+      await Unsent.updateOne(
+        {
+          _id: unsentId,
+          "reactions.user": { $ne: currentUserId },
+        },
+        {
+          $push: {
+            reactions: {
+              user: currentUserId,
+              type: "felt",
+            },
+          },
+        },
+      );
+
+      isReacted = true;
+    }
+
+    const updatedUnsent = await Unsent.findById(unsentId)
+      .select("reactions")
+      .lean();
+
+    if (!updatedUnsent) {
+      return res.status(404).json({
+        message: "Message not found.",
       });
     }
 
-    await unsent.save();
+    const actuallyReacted = updatedUnsent.reactions.some(
+      (reaction) => reaction.user.toString() === currentUserId.toString(),
+    );
 
     return res.status(200).json({
-      message: existingReaction ? "Reaction removed." : "You felt this too.",
-      isReacted: !existingReaction,
-      reactionCount: unsent.reactions.length,
+      message: actuallyReacted ? "You felt this too." : "Reaction removed.",
+      isReacted: actuallyReacted,
+      reactionCount: updatedUnsent.reactions.length,
     });
   } catch (error) {
     console.error("Toggle Unsent reaction error:", error);
@@ -324,13 +371,17 @@ export const createUnsentReply = async (req, res) => {
       });
     }
 
-    if (content.trim().length > 1000) {
+    const trimmedContent = content.trim();
+
+    if (trimmedContent.length > 1000) {
       return res.status(400).json({
         message: "Reply cannot exceed 1000 characters.",
       });
     }
 
-    const unsent = await Unsent.findById(unsentId);
+    const unsent = await Unsent.findById(unsentId)
+      .select("author visibility replyCount")
+      .lean();
 
     if (!unsent) {
       return res.status(404).json({
@@ -352,16 +403,20 @@ export const createUnsentReply = async (req, res) => {
     const reply = await UnsentReply.create({
       unsent: unsentId,
       author: currentUserId,
-      content: content.trim(),
+      content: trimmedContent,
       isAnonymous: true,
     });
 
-    await Unsent.updateOne({ _id: unsentId }, { $inc: { replyCount: 1 } });
+    const updatedUnsent = await Unsent.findByIdAndUpdate(
+      unsentId,
+      { $inc: { replyCount: 1 } },
+      { new: true },
+    ).select("replyCount");
 
     return res.status(201).json({
       message: "Your anonymous reply was published.",
       reply: formatUnsentReply(reply, currentUserId),
-      replyCount: (unsent.replyCount || 0) + 1,
+      replyCount: updatedUnsent?.replyCount ?? (unsent.replyCount || 0) + 1,
     });
   } catch (error) {
     console.error("Create Unsent reply error:", error);
@@ -384,7 +439,9 @@ export const getUnsentReplies = async (req, res) => {
       });
     }
 
-    const unsent = await Unsent.findById(unsentId);
+    const unsent = await Unsent.findById(unsentId)
+      .select("author visibility")
+      .lean();
 
     if (!unsent) {
       return res.status(404).json({
@@ -406,7 +463,8 @@ export const getUnsentReplies = async (req, res) => {
     const replies = await UnsentReply.find({
       unsent: unsentId,
     })
-      .sort({ createdAt: 1 })
+      .select("unsent author content isAnonymous createdAt updatedAt")
+      .sort({ createdAt: 1, _id: 1 })
       .lean();
 
     return res.status(200).json({
@@ -450,8 +508,13 @@ export const deleteUnsentReply = async (req, res) => {
     }
 
     await Unsent.updateOne(
-      { _id: unsentId, replyCount: { $gt: 0 } },
-      { $inc: { replyCount: -1 } },
+      {
+        _id: unsentId,
+        replyCount: { $gt: 0 },
+      },
+      {
+        $inc: { replyCount: -1 },
+      },
     );
 
     return res.status(200).json({

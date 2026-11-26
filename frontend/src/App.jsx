@@ -12,6 +12,7 @@ import Create from "./pages/Create";
 import Settings from "./pages/Settings";
 import EmailVerification from "./pages/EmailVerification";
 import ExplorePeople from "./pages/ExplorePeople";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 import PublicRoute from "./components/PublicRoute";
@@ -20,13 +21,15 @@ const App = () => {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Public pages */}
+        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+
         {/* Public authentication pages */}
         <Route element={<PublicRoute />}>
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
         </Route>
 
-        {/* Public email verification result */}
         <Route path="/email-verification" element={<EmailVerification />} />
 
         {/* Protected application pages */}
@@ -42,7 +45,6 @@ const App = () => {
           <Route path="/create" element={<Create />} />
         </Route>
 
-        {/* Fallback */}
         <Route path="*" element={<h2>Page not found</h2>} />
       </Routes>
     </BrowserRouter>

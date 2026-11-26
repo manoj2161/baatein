@@ -1,10 +1,34 @@
+import mongoose from "mongoose";
 import Post from "../models/Post.js";
 import cloudinary from "../config/cloudinary.js";
 import User from "../models/User.js";
 import Notification from "../models/Notification.js";
 import createNotification from "../utils/createNotification.js";
 
-// Upload media to Cloudinary
+const DEFAULT_LIMIT = 50;
+const MAX_LIMIT = 50;
+
+const getPagination = (query) => {
+  const requestedPage = Number.parseInt(query.page, 10);
+  const requestedLimit = Number.parseInt(query.limit, 10);
+
+  const page =
+    Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+
+  const limit =
+    Number.isInteger(requestedLimit) && requestedLimit > 0
+      ? Math.min(requestedLimit, MAX_LIMIT)
+      : DEFAULT_LIMIT;
+
+  return {
+    page,
+    limit,
+    skip: (page - 1) * limit,
+  };
+};
+
+const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
+
 const uploadToCloudinary = (file) => {
   return new Promise((resolve, reject) => {
     const resourceType = file.mimetype.startsWith("video/") ? "video" : "image";
@@ -29,8 +53,17 @@ const uploadToCloudinary = (file) => {
 
 // CREATE POST
 export const createPost = async (req, res) => {
+  let uploadedMedia;
+
   try {
-    const { caption } = req.body;
+    const caption =
+      typeof req.body.caption === "string" ? req.body.caption.trim() : "";
+
+    if (caption.length > 2200) {
+      return res.status(400).json({
+        message: "Caption cannot exceed 2200 characters",
+      });
+    }
 
     if (!req.file) {
       return res.status(400).json({
@@ -38,13 +71,22 @@ export const createPost = async (req, res) => {
       });
     }
 
-    const uploadedMedia = await uploadToCloudinary(req.file);
+    const isImage = req.file.mimetype.startsWith("image/");
+    const isVideo = req.file.mimetype.startsWith("video/");
+
+    if (!isImage && !isVideo) {
+      return res.status(400).json({
+        message: "Only images and videos are supported",
+      });
+    }
+
+    uploadedMedia = await uploadToCloudinary(req.file);
 
     const post = await Post.create({
       user: req.user._id,
-      caption: caption || "",
+      caption,
       mediaUrl: uploadedMedia.secure_url,
-      mediaType: req.file.mimetype.startsWith("video/") ? "video" : "image",
+      mediaType: isVideo ? "video" : "image",
       publicId: uploadedMedia.public_id,
     });
 
@@ -57,6 +99,17 @@ export const createPost = async (req, res) => {
   } catch (error) {
     console.error("Create post error:", error);
 
+    // Remove uploaded media if saving the post failed.
+    if (uploadedMedia?.public_id) {
+      try {
+        await cloudinary.uploader.destroy(uploadedMedia.public_id, {
+          resource_type: uploadedMedia.resource_type || "image",
+        });
+      } catch (cleanupError) {
+        console.error("Cloudinary cleanup error:", cleanupError);
+      }
+    }
+
     return res.status(500).json({
       message: "Unable to create post",
     });
@@ -66,20 +119,37 @@ export const createPost = async (req, res) => {
 // GET HOME FEED
 export const getFeed = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).select("following");
+    const { page, limit, skip } = getPagination(req.query);
 
-    const followingIds = user.following.map((id) => id.toString());
+    const user = await User.findById(req.user._id).select("following").lean();
 
-    const feed = await Post.find({
-      user: { $in: [...followingIds, req.user._id] },
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    const followingIds = user.following || [];
+
+    const posts = await Post.find({
+      user: {
+        $in: [...followingIds, req.user._id],
+      },
     })
       .populate("user", "username profilePicture")
       .populate("comments.user", "username profilePicture")
-      .sort({ createdAt: -1 })
-      .limit(50);
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean();
 
     return res.status(200).json({
-      posts: feed,
+      posts,
+      pagination: {
+        page,
+        limit,
+        hasMore: posts.length === limit,
+      },
     });
   } catch (error) {
     console.error("Feed error:", error);
@@ -93,18 +163,35 @@ export const getFeed = async (req, res) => {
 // GET DISCOVER POSTS
 export const getDiscoverPosts = async (req, res) => {
   try {
-    const privateOwners = await User.find({ "privacySettings.privateAccount": true }).select("_id followers");
-    const hiddenOwnerIds = privateOwners
-      .filter((owner) => owner._id.toString() !== req.user._id.toString() && !owner.followers.some((id) => id.toString() === req.user._id.toString()))
-      .map((owner) => owner._id);
-    const posts = await Post.find({ user: { $nin: hiddenOwnerIds } })
+    const { page, limit, skip } = getPagination(req.query);
+
+    // Find private accounts that the current user does not follow.
+    // This avoids loading every private user's followers array.
+    const hiddenOwnerIds = await User.distinct("_id", {
+      "privacySettings.privateAccount": true,
+      followers: { $ne: req.user._id },
+      _id: { $ne: req.user._id },
+    });
+
+    const posts = await Post.find({
+      user: {
+        $nin: hiddenOwnerIds,
+      },
+    })
       .populate("user", "username profilePicture")
       .populate("comments.user", "username profilePicture")
-      .sort({ createdAt: -1 })
-      .limit(50);
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean();
 
     return res.status(200).json({
       posts,
+      pagination: {
+        page,
+        limit,
+        hasMore: posts.length === limit,
+      },
     });
   } catch (error) {
     console.error("Discover posts error:", error);
@@ -118,22 +205,55 @@ export const getDiscoverPosts = async (req, res) => {
 // GET POSTS BY USER
 export const getUserPosts = async (req, res) => {
   try {
-    const owner = await User.findById(req.params.userId).select("followers privacySettings");
-    if (!owner) return res.status(404).json({ message: "User not found." });
-    const isOwner = owner._id.toString() === req.user._id.toString();
-    const isFollower = owner.followers.some((id) => id.toString() === req.user._id.toString());
-    if (owner.privacySettings?.privateAccount && !isOwner && !isFollower) {
-      return res.status(403).json({ message: "This account is private." });
+    const { userId } = req.params;
+
+    if (!isValidId(userId)) {
+      return res.status(400).json({
+        message: "Invalid user ID",
+      });
     }
+
+    const { page, limit, skip } = getPagination(req.query);
+
+    const owner = await User.findById(userId)
+      .select("followers privacySettings")
+      .lean();
+
+    if (!owner) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    const isOwner = owner._id.toString() === req.user._id.toString();
+
+    const isFollower = (owner.followers || []).some(
+      (id) => id.toString() === req.user._id.toString(),
+    );
+
+    if (owner.privacySettings?.privateAccount && !isOwner && !isFollower) {
+      return res.status(403).json({
+        message: "This account is private.",
+      });
+    }
+
     const posts = await Post.find({
-      user: req.params.userId,
+      user: userId,
     })
       .populate("user", "username profilePicture")
       .populate("comments.user", "username profilePicture")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean();
 
     return res.status(200).json({
       posts,
+      pagination: {
+        page,
+        limit,
+        hasMore: posts.length === limit,
+      },
     });
   } catch (error) {
     console.error("Get user posts error:", error);
@@ -147,7 +267,47 @@ export const getUserPosts = async (req, res) => {
 // LIKE OR UNLIKE POST
 export const toggleLike = async (req, res) => {
   try {
-    const post = await Post.findById(req.params.postId);
+    const { postId } = req.params;
+    const userId = req.user._id;
+
+    if (!isValidId(postId)) {
+      return res.status(400).json({
+        message: "Invalid post ID",
+      });
+    }
+
+    // Try removing an existing like first.
+    let post = await Post.findOneAndUpdate(
+      {
+        _id: postId,
+        likes: userId,
+      },
+      {
+        $pull: {
+          likes: userId,
+        },
+      },
+      {
+        new: true,
+      },
+    ).select("user likes");
+
+    let alreadyLiked = Boolean(post);
+
+    // If no existing like was found, add one.
+    if (!post) {
+      post = await Post.findByIdAndUpdate(
+        postId,
+        {
+          $addToSet: {
+            likes: userId,
+          },
+        },
+        {
+          new: true,
+        },
+      ).select("user likes");
+    }
 
     if (!post) {
       return res.status(404).json({
@@ -155,18 +315,11 @@ export const toggleLike = async (req, res) => {
       });
     }
 
-    const alreadyLiked = post.likes.some(
-      (id) => id.toString() === req.user._id.toString(),
-    );
-
     if (alreadyLiked) {
-      post.likes.pull(req.user._id);
-      await post.save();
-
       try {
         await Notification.deleteMany({
           recipient: post.user,
-          sender: req.user._id,
+          sender: userId,
           post: post._id,
           type: "like",
         });
@@ -187,13 +340,10 @@ export const toggleLike = async (req, res) => {
         console.error("Unlike notification cleanup error:", notificationError);
       }
     } else {
-      post.likes.addToSet(req.user._id);
-      await post.save();
-
       try {
         await createNotification({
           recipient: post.user,
-          sender: req.user._id,
+          sender: userId,
           type: "like",
           post: post._id,
           message: "liked your post",
@@ -221,15 +371,36 @@ export const toggleLike = async (req, res) => {
 // ADD COMMENT OR REPLY
 export const addComment = async (req, res) => {
   try {
+    const { postId } = req.params;
     const { text, parentComment } = req.body;
 
-    if (!text || !text.trim()) {
+    if (!isValidId(postId)) {
+      return res.status(400).json({
+        message: "Invalid post ID",
+      });
+    }
+
+    if (typeof text !== "string" || !text.trim()) {
       return res.status(400).json({
         message: "Comment cannot be empty",
       });
     }
 
-    const post = await Post.findById(req.params.postId);
+    const commentText = text.trim();
+
+    if (commentText.length > 1000) {
+      return res.status(400).json({
+        message: "Comment cannot exceed 1000 characters",
+      });
+    }
+
+    if (parentComment && !isValidId(parentComment)) {
+      return res.status(400).json({
+        message: "Invalid parent comment ID",
+      });
+    }
+
+    const post = await Post.findById(postId).select("user comments");
 
     if (!post) {
       return res.status(404).json({
@@ -237,22 +408,47 @@ export const addComment = async (req, res) => {
       });
     }
 
-    const postOwner = await User.findById(post.user).select("followers privacySettings hiddenWords");
-    if (!postOwner) return res.status(404).json({ message: "Post owner not found." });
-    const isOwner = postOwner._id.toString() === req.user._id.toString();
-    const isFollower = (postOwner.followers || []).some((id) => id.toString() === req.user._id.toString());
-    const commentRule = postOwner.privacySettings?.whoCanComment || "everyone";
-    if (!isOwner && (commentRule === "nobody" || (commentRule === "followers" && !isFollower))) {
-      return res.status(403).json({ message: "This user is not accepting comments from your account." });
+    const postOwner = await User.findById(post.user)
+      .select("followers privacySettings hiddenWords")
+      .lean();
+
+    if (!postOwner) {
+      return res.status(404).json({
+        message: "Post owner not found.",
+      });
     }
-    const lowerComment = text.toLowerCase();
-    if ((postOwner.hiddenWords || []).some((word) => word && lowerComment.includes(word.toLowerCase()))) {
-      return res.status(400).json({ message: "Your comment contains a word that is filtered by this user." });
+
+    const isOwner = postOwner._id.toString() === req.user._id.toString();
+
+    const isFollower = (postOwner.followers || []).some(
+      (id) => id.toString() === req.user._id.toString(),
+    );
+
+    const commentRule = postOwner.privacySettings?.whoCanComment || "everyone";
+
+    if (
+      !isOwner &&
+      (commentRule === "nobody" || (commentRule === "followers" && !isFollower))
+    ) {
+      return res.status(403).json({
+        message: "This user is not accepting comments from your account.",
+      });
+    }
+
+    const lowerComment = commentText.toLowerCase();
+
+    const containsHiddenWord = (postOwner.hiddenWords || []).some(
+      (word) => word && lowerComment.includes(word.toLowerCase()),
+    );
+
+    if (containsHiddenWord) {
+      return res.status(400).json({
+        message: "Your comment contains a word that is filtered by this user.",
+      });
     }
 
     let parent = null;
 
-    // Find the parent comment when replying
     if (parentComment) {
       parent = post.comments.id(parentComment);
 
@@ -263,20 +459,18 @@ export const addComment = async (req, res) => {
       }
     }
 
-    // Save comment or reply
+    const recipient = parent ? parent.user : post.user;
+
     post.comments.push({
       user: req.user._id,
-      text: text.trim(),
+      text: commentText,
       parentComment: parent ? parent._id : null,
     });
 
     await post.save();
 
-    // Notify the post owner or parent comment author
-    try {
-      const recipient = parent ? parent.user : post.user;
-
-      if (recipient.toString() !== req.user._id.toString()) {
+    if (recipient.toString() !== req.user._id.toString()) {
+      try {
         await createNotification({
           recipient,
           sender: req.user._id,
@@ -287,9 +481,9 @@ export const addComment = async (req, res) => {
             : "commented on your post",
           io: req.app.get("io"),
         });
+      } catch (notificationError) {
+        console.error("Comment notification error:", notificationError);
       }
-    } catch (notificationError) {
-      console.error("Comment notification error:", notificationError);
     }
 
     await post.populate("comments.user", "username profilePicture");
@@ -310,7 +504,15 @@ export const addComment = async (req, res) => {
 // DELETE POST
 export const deletePost = async (req, res) => {
   try {
-    const post = await Post.findById(req.params.postId);
+    const { postId } = req.params;
+
+    if (!isValidId(postId)) {
+      return res.status(400).json({
+        message: "Invalid post ID",
+      });
+    }
+
+    const post = await Post.findById(postId).select("user publicId mediaType");
 
     if (!post) {
       return res.status(404).json({
@@ -324,9 +526,14 @@ export const deletePost = async (req, res) => {
       });
     }
 
-    await cloudinary.uploader.destroy(post.publicId, {
-      resource_type: post.mediaType === "video" ? "video" : "image",
-    });
+    // Delete the database record even if Cloudinary cleanup fails.
+    try {
+      await cloudinary.uploader.destroy(post.publicId, {
+        resource_type: post.mediaType === "video" ? "video" : "image",
+      });
+    } catch (cloudinaryError) {
+      console.error("Cloudinary delete error:", cloudinaryError);
+    }
 
     await post.deleteOne();
 

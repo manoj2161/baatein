@@ -1,19 +1,30 @@
+import mongoose from "mongoose";
 import Notification from "../models/Notification.js";
 
 // GET NOTIFICATIONS
 export const getNotifications = async (req, res) => {
   try {
+    const recipientId = req.user._id;
+
     const [notifications, unreadCount] = await Promise.all([
       Notification.find({
-        recipient: req.user._id,
+        recipient: recipientId,
       })
-        .populate("sender", "username profilePicture")
-        .populate("post", "mediaUrl")
-        .sort({ createdAt: -1 })
-        .limit(50),
+        .select("recipient sender type post message isRead createdAt updatedAt")
+        .populate({
+          path: "sender",
+          select: "username profilePicture",
+        })
+        .populate({
+          path: "post",
+          select: "mediaUrl",
+        })
+        .sort({ createdAt: -1, _id: -1 })
+        .limit(50)
+        .lean(),
 
       Notification.countDocuments({
-        recipient: req.user._id,
+        recipient: recipientId,
         isRead: false,
       }),
     ]);
@@ -34,14 +45,28 @@ export const getNotifications = async (req, res) => {
 // MARK NOTIFICATION AS READ
 export const markNotificationRead = async (req, res) => {
   try {
+    const { notificationId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(notificationId)) {
+      return res.status(400).json({
+        message: "Invalid notification ID",
+      });
+    }
+
     const notification = await Notification.findOneAndUpdate(
       {
-        _id: req.params.notificationId,
+        _id: notificationId,
         recipient: req.user._id,
       },
-      { isRead: true },
-      { new: true },
-    );
+      {
+        $set: { isRead: true },
+      },
+      {
+        new: true,
+      },
+    )
+      .populate("sender", "username profilePicture")
+      .populate("post", "mediaUrl");
 
     if (!notification) {
       return res.status(404).json({
@@ -81,13 +106,17 @@ export const markAllRead = async (req, res) => {
         recipient: req.user._id,
         isRead: false,
       },
-      { isRead: true },
+      {
+        $set: { isRead: true },
+      },
     );
 
     req.app
       .get("io")
       ?.to(req.user._id.toString())
-      .emit("notificationCountUpdated", { unreadCount: 0 });
+      .emit("notificationCountUpdated", {
+        unreadCount: 0,
+      });
 
     return res.status(200).json({
       message: "All notifications marked as read",
