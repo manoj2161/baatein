@@ -7,6 +7,7 @@ import {
   Eye,
   LoaderCircle,
   Clock,
+  CalendarClock,
 } from "lucide-react";
 
 import {
@@ -30,6 +31,7 @@ export default function StoryViewer({
   const [viewers, setViewers] = useState([]);
   const [loadingViewers, setLoadingViewers] = useState(false);
   const [viewerError, setViewerError] = useState("");
+  const [currentTime, setCurrentTime] = useState(Date.now());
 
   const { user } = useAuth();
 
@@ -37,10 +39,110 @@ export default function StoryViewer({
 
   const owner = story?.user || {};
   const isOwner = String(owner._id) === String(user?._id);
+  const isScheduled = Boolean(
+    story?.isScheduled || story?.status === "scheduled",
+  );
 
-  // Record a view whenever another user's story is opened.
+  // UPDATE CLOCK EVERY MINUTE
   useEffect(() => {
-    if (!story || isOwner) return;
+    const timer = setInterval(() => {
+      setCurrentTime(Date.now());
+    }, 60000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  // FORMAT POSTED TIME
+  const formatPostedTime = (date) => {
+    if (!date) return "Recently";
+
+    const timestamp = new Date(date).getTime();
+
+    if (Number.isNaN(timestamp)) return "Recently";
+
+    const seconds = Math.max(0, Math.floor((currentTime - timestamp) / 1000));
+
+    if (seconds < 60) return "Just now";
+
+    const minutes = Math.floor(seconds / 60);
+
+    if (minutes < 60) {
+      return `${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`;
+    }
+
+    const hours = Math.floor(minutes / 60);
+
+    if (hours < 24) {
+      return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+    }
+
+    const days = Math.floor(hours / 24);
+
+    if (days === 1) return "Yesterday";
+
+    if (days < 7) return `${days} days ago`;
+
+    const weeks = Math.floor(days / 7);
+
+    if (weeks < 5) {
+      return `${weeks} ${weeks === 1 ? "week" : "weeks"} ago`;
+    }
+
+    const months = Math.floor(days / 30);
+
+    if (months < 12) {
+      return `${months} ${months === 1 ? "month" : "months"} ago`;
+    }
+
+    const years = Math.floor(days / 365);
+
+    return `${years} ${years === 1 ? "year" : "years"} ago`;
+  };
+
+  // FORMAT SCHEDULED PUBLICATION DATE
+  const formatScheduledDate = (date) => {
+    if (!date) return "Publication time unavailable";
+
+    const timestamp = new Date(date).getTime();
+
+    if (Number.isNaN(timestamp)) {
+      return "Publication time unavailable";
+    }
+
+    return new Date(timestamp).toLocaleString([], {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  };
+
+  // CALCULATE REMAINING STORY DURATION
+  const formatRemainingTime = (expiresAt) => {
+    if (!expiresAt) return "Expiry unavailable";
+
+    const expiryTimestamp = new Date(expiresAt).getTime();
+
+    if (Number.isNaN(expiryTimestamp)) {
+      return "Expiry unavailable";
+    }
+
+    const remaining = expiryTimestamp - currentTime;
+
+    if (remaining <= 0) return "Expired";
+
+    const hours = Math.floor(remaining / (1000 * 60 * 60));
+
+    const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+
+    if (hours > 0) {
+      return `Expires in ${hours}h ${minutes}m`;
+    }
+
+    return `Expires in ${minutes}m`;
+  };
+
+  // RECORD VIEWS ONLY FOR PUBLISHED STORIES
+  useEffect(() => {
+    if (!story || isOwner || isScheduled) return;
 
     let cancelled = false;
 
@@ -61,16 +163,16 @@ export default function StoryViewer({
     return () => {
       cancelled = true;
     };
-  }, [story?._id, isOwner, onViewed]);
+  }, [story?._id, isOwner, isScheduled, onViewed]);
 
-  // Reset viewer history when changing stories.
+  // RESET VIEWER HISTORY WHEN STORY CHANGES
   useEffect(() => {
     setShowViewers(false);
     setViewers([]);
     setViewerError("");
   }, [story?._id]);
 
-  // Automatically move to the next story after 7 seconds.
+  // AUTOMATICALLY MOVE TO NEXT STORY AFTER 7 SECONDS
   useEffect(() => {
     if (!story || showViewers) return;
 
@@ -87,18 +189,18 @@ export default function StoryViewer({
 
   if (!story) return null;
 
+  // FORMAT VIEWER'S VIEWING TIME
   const formatViewedTime = (date) => {
     if (!date) return "Recently";
 
-    const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
+    const timestamp = new Date(date).getTime();
 
-    if (Number.isNaN(seconds) || seconds < 0) {
-      return "Recently";
-    }
+    if (Number.isNaN(timestamp)) return "Recently";
 
-    if (seconds < 60) {
-      return "Just now";
-    }
+    const seconds = Math.floor((currentTime - timestamp) / 1000);
+
+    if (seconds < 0) return "Recently";
+    if (seconds < 60) return "Just now";
 
     const minutes = Math.floor(seconds / 60);
 
@@ -117,6 +219,7 @@ export default function StoryViewer({
     return `${days} ${days === 1 ? "day" : "days"} ago`;
   };
 
+  // DELETE STORY
   const handleDelete = async () => {
     if (!window.confirm("Delete this story?")) return;
 
@@ -132,7 +235,11 @@ export default function StoryViewer({
     }
   };
 
+  // GET STORY VIEWERS
   const handleGetViewers = async () => {
+    // Scheduled previews must never show viewer history.
+    if (isScheduled) return;
+
     if (showViewers) {
       setShowViewers(false);
       return;
@@ -157,12 +264,14 @@ export default function StoryViewer({
     }
   };
 
+  // PREVIOUS STORY
   const previous = () => {
     if (index > 0) {
       setIndex((current) => current - 1);
     }
   };
 
+  // NEXT STORY
   const next = () => {
     if (index < stories.length - 1) {
       setIndex((current) => current + 1);
@@ -175,9 +284,8 @@ export default function StoryViewer({
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black sm:bg-black/95 sm:p-4">
-      {/* Story Container */}
       <div className="relative flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-black sm:h-[85vh] sm:rounded-xl">
-        {/* Close Button - Top Right */}
+        {/* CLOSE BUTTON */}
         <button
           type="button"
           onClick={onClose}
@@ -187,7 +295,7 @@ export default function StoryViewer({
           <X size={23} />
         </button>
 
-        {/* Progress Bars */}
+        {/* PROGRESS BARS */}
         <div className="absolute left-3 right-14 top-3 z-20 flex gap-1">
           {stories.map((item, i) => (
             <div
@@ -195,7 +303,7 @@ export default function StoryViewer({
               className="h-1 flex-1 overflow-hidden rounded-full bg-white/30"
             >
               <div
-                className={`h-full rounded-full bg-surface ${
+                className={`h-full rounded-full bg-white ${
                   i <= index ? "w-full" : "w-0"
                 }`}
               />
@@ -203,20 +311,47 @@ export default function StoryViewer({
           ))}
         </div>
 
-        {/* User Information */}
+        {/* USER INFORMATION */}
         <div className="absolute left-3 right-14 top-7 z-20 flex items-center gap-2 sm:left-4">
           <img
             src={owner.profilePicture || "https://placehold.co/40x40?text=U"}
             alt={owner.username || "User"}
-            className="h-9 w-9 shrink-0 rounded-full border border-surface object-cover"
+            className="h-9 w-9 shrink-0 rounded-full border border-white/40 object-cover"
           />
 
-          <span className="truncate text-sm font-semibold text-white">
-            {owner.username || "User"}
-          </span>
+          <div className="flex min-w-0 flex-col">
+            <span className="truncate text-sm font-semibold text-white">
+              {owner.username || "User"}
+            </span>
+
+            {isScheduled ? (
+              <>
+                <span className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-blue-300">
+                  <CalendarClock size={12} />
+                  Scheduled preview
+                </span>
+
+                <span className="mt-0.5 text-[11px] text-white/80">
+                  Publishes: {formatScheduledDate(story.scheduledAt)}
+                </span>
+              </>
+            ) : (
+              <span className="text-[11px] text-white/70">
+                {formatPostedTime(story.createdAt)}
+              </span>
+            )}
+
+            {/* EXPIRY INFORMATION FOR PUBLISHED OWNER STORIES */}
+            {isOwner && !isScheduled && (
+              <span className="mt-0.5 flex items-center gap-1 text-[11px] text-white/80">
+                <Clock size={11} />
+                {formatRemainingTime(story.expiresAt)}
+              </span>
+            )}
+          </div>
         </div>
 
-        {/* Story Media */}
+        {/* STORY MEDIA */}
         <div className="flex h-full w-full items-center justify-center">
           {story.mediaType === "video" ? (
             <video
@@ -237,7 +372,7 @@ export default function StoryViewer({
           )}
         </div>
 
-        {/* Previous Story */}
+        {/* PREVIOUS STORY */}
         <button
           type="button"
           onClick={previous}
@@ -248,7 +383,7 @@ export default function StoryViewer({
           <ChevronLeft size={25} />
         </button>
 
-        {/* Next Story */}
+        {/* NEXT STORY */}
         <button
           type="button"
           onClick={next}
@@ -259,22 +394,30 @@ export default function StoryViewer({
           <ChevronRight size={25} />
         </button>
 
-        {/* Bottom Story Actions */}
+        {/* OWNER ACTIONS */}
         {isOwner && !showViewers && (
-          <div className="absolute inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-surface/10 bg-black/70 px-5 py-4 pb-[calc(16px+env(safe-area-inset-bottom))]">
-            <button
-              type="button"
-              onClick={handleGetViewers}
-              className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/20"
-            >
-              <Eye size={19} />
-              <span>{viewerCount} views</span>
-            </button>
+          <div className="absolute inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-white/10 bg-black/70 px-5 py-4 pb-[calc(16px+env(safe-area-inset-bottom))]">
+            {isScheduled ? (
+              <div className="flex items-center gap-2 text-sm text-blue-300">
+                <CalendarClock size={18} />
+                <span>Scheduled story preview</span>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleGetViewers}
+                className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/20"
+              >
+                <Eye size={19} />
+                <span>{viewerCount} views</span>
+              </button>
+            )}
 
             <button
               type="button"
               onClick={handleDelete}
               disabled={deleting}
+              aria-label="Delete story"
               className="flex items-center gap-2 rounded-full bg-red-500/15 px-4 py-2.5 text-sm font-medium text-red-400 transition hover:bg-red-500/30 disabled:opacity-50"
             >
               {deleting ? (
@@ -286,8 +429,8 @@ export default function StoryViewer({
           </div>
         )}
 
-        {/* Story Viewer History */}
-        {showViewers && isOwner && (
+        {/* STORY VIEWER HISTORY - PUBLISHED STORIES ONLY */}
+        {showViewers && isOwner && !isScheduled && (
           <div className="absolute inset-x-0 bottom-0 z-40 max-h-[65%] overflow-hidden rounded-t-2xl bg-surface shadow-2xl">
             <div className="flex items-center justify-between border-b border-gray-100 px-4 py-4">
               <div>

@@ -6,6 +6,7 @@ import upload from "../middleware/uploadMiddleware.js";
 import {
   createStory,
   getStories,
+  getScheduledStories,
   deleteStory,
   viewStory,
   getStoryViewers,
@@ -15,11 +16,14 @@ const router = express.Router();
 
 router.use(authMiddleware);
 
-// Create story
+// Create or schedule a story
 router.post("/", upload.single("media"), createStory);
 
-// Get stories
+// Get published stories
 router.get("/", getStories);
+
+// Get your scheduled stories
+router.get("/scheduled", getScheduledStories);
 
 // Record a story view
 router.post("/:storyId/view", viewStory);
@@ -27,7 +31,7 @@ router.post("/:storyId/view", viewStory);
 // Get story viewers (owner only)
 router.get("/:storyId/viewers", getStoryViewers);
 
-// Delete story
+// Delete a story or cancel a scheduled story
 router.delete("/:storyId", deleteStory);
 
 export default router;

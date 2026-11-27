@@ -143,21 +143,21 @@ const CreatePost = ({ onPostCreated }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      {/* Caption section */}
-      <section className="overflow-hidden rounded-3xl border border-gray-200 bg-surface shadow-[0_8px_35px_rgba(0,0,0,0.035)]">
-        <div className="p-5 sm:p-7">
-          <div className="mb-5 flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-primary">
-              <Sparkles size={21} />
+    <form onSubmit={handleSubmit}>
+      <div className="overflow-hidden rounded-3xl border border-gray-200 bg-surface shadow-[0_8px_35px_rgba(0,0,0,0.035)]">
+        {/* THOUGHT SECTION */}
+        <div className="px-4 pt-4 pb-3 sm:px-6 sm:pt-5">
+          <div className="mb-2 flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-primary">
+              <Sparkles size={17} />
             </div>
 
             <div>
-              <h2 className="font-semibold text-gray-900">
+              <h2 className="text-sm font-semibold text-gray-900">
                 Start with a thought
               </h2>
-              <p className="text-xs text-gray-500">
-                Every post has a story behind it.
+              <p className="text-[11px] text-gray-500">
+                Add a caption to your moment.
               </p>
             </div>
           </div>
@@ -167,34 +167,37 @@ const CreatePost = ({ onPostCreated }) => {
             onChange={(event) => setCaption(event.target.value)}
             placeholder="What's happening in your world?"
             maxLength={2200}
-            rows={4}
-            className="min-h-32 w-full resize-y border-0 bg-transparent text-base leading-7 text-gray-800 outline-none placeholder:text-gray-400 sm:text-lg"
+            rows={2}
+            className="min-h-[65px] w-full resize-y border-0 bg-transparent py-2 text-sm leading-6 text-gray-800 outline-none placeholder:text-gray-400 sm:text-base"
           />
 
-          <div className="flex justify-end border-t border-gray-100 pt-3">
-            <span className="text-xs text-gray-400">
+          <div className="flex justify-end">
+            <span className="text-[11px] text-gray-400">
               {caption.length} / 2200
             </span>
           </div>
         </div>
-      </section>
 
-      {/* Media section */}
-      <section className="overflow-hidden rounded-3xl border border-gray-200 bg-surface shadow-[0_8px_35px_rgba(0,0,0,0.035)]">
-        <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 sm:px-7">
-          <div>
-            <h2 className="font-semibold text-gray-900">Your moment</h2>
-            <p className="mt-1 text-xs text-gray-500">
-              Add a photo or video to your post.
-            </p>
+        {/* DIVIDER */}
+        <div className="border-t border-gray-100" />
+
+        {/* MEDIA SECTION */}
+        <div className="px-4 py-4 sm:px-6 sm:py-5">
+          <div className="mb-3 flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-semibold text-gray-900">
+                Add your moment
+              </h2>
+              <p className="mt-0.5 text-xs text-gray-500">
+                Choose a photo or video.
+              </p>
+            </div>
+
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-primary">
+              <ImageIcon size={19} />
+            </div>
           </div>
 
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-primary">
-            <ImageIcon size={20} />
-          </div>
-        </div>
-
-        <div className="p-4 sm:p-6">
           {!media ? (
             <div
               onDragOver={(event) => {
@@ -203,67 +206,66 @@ const CreatePost = ({ onPostCreated }) => {
               }}
               onDragLeave={() => setDragging(false)}
               onDrop={handleDrop}
-              className={`relative flex min-h-[290px] flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed px-4 py-10 text-center transition sm:min-h-[340px] ${
+              className={`relative flex min-h-[210px] flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed px-4 py-7 text-center transition sm:min-h-[240px] ${
                 dragging
                   ? "border-primary bg-blue-50"
                   : "border-blue-100 bg-gradient-to-br from-blue-50/70 via-surface to-indigo-50/60"
               }`}
             >
-              <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-blue-100/40 blur-3xl" />
-              <div className="absolute -bottom-12 -left-12 h-40 w-40 rounded-full bg-indigo-100/40 blur-3xl" />
+              <div className="absolute -right-12 -top-12 h-32 w-32 rounded-full bg-blue-100/40 blur-3xl" />
+              <div className="absolute -bottom-12 -left-12 h-32 w-32 rounded-full bg-indigo-100/40 blur-3xl" />
 
               <div className="relative">
-                <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-3xl border border-blue-100 bg-surface text-primary shadow-lg shadow-blue-100/50">
-                  <UploadCloud size={34} strokeWidth={1.6} />
+                <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-blue-100 bg-surface text-primary shadow-md shadow-blue-100/50">
+                  <UploadCloud size={27} strokeWidth={1.6} />
                 </div>
 
-                <h3 className="text-lg font-semibold text-gray-900">
+                <h3 className="text-sm font-semibold text-gray-900">
                   {dragging ? "Drop it here" : "Bring your moment to life"}
                 </h3>
 
-                <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-gray-500">
-                  Choose something from your device or drag and drop it here.
-                  Your story deserves to be shared.
+                <p className="mx-auto mt-1.5 max-w-xs text-xs leading-5 text-gray-500">
+                  Drag and drop a file or choose something from your device.
                 </p>
 
-                <div className="mt-7 flex flex-wrap justify-center gap-3">
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
                   <button
                     type="button"
                     onClick={() => openFilePicker("image")}
-                    className="flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary shadow-md shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-700"
+                    className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-on-primary shadow-md shadow-blue-200 transition hover:bg-blue-700"
                   >
-                    <ImagePlus size={18} />
+                    <ImagePlus size={16} />
                     Choose Photo
                   </button>
 
                   <button
                     type="button"
                     onClick={() => openFilePicker("video")}
-                    className="flex items-center gap-2 rounded-xl border border-gray-200 bg-surface px-5 py-3 text-sm font-semibold text-gray-700 transition hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-50"
+                    className="flex items-center gap-2 rounded-xl border border-gray-200 bg-surface px-4 py-2.5 text-xs font-semibold text-gray-700 transition hover:border-blue-200 hover:bg-blue-50"
                   >
-                    <Video size={18} />
+                    <Video size={16} />
                     Choose Video
                   </button>
                 </div>
 
-                <p className="mt-5 text-[11px] text-gray-400">
+                <p className="mt-3 text-[10px] text-gray-400">
                   Images up to 10 MB · Videos up to 100 MB
                 </p>
               </div>
             </div>
           ) : (
             <div className="overflow-hidden rounded-2xl border border-gray-200 bg-gray-50">
-              <div className="flex items-center justify-between gap-3 border-b border-gray-200 bg-surface px-4 py-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary">
-                    {isVideo ? <Film size={18} /> : <ImageIcon size={18} />}
+              <div className="flex items-center justify-between gap-3 border-b border-gray-200 bg-surface px-3 py-2.5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-primary">
+                    {isVideo ? <Film size={17} /> : <ImageIcon size={17} />}
                   </div>
 
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-gray-800">
+                    <p className="truncate text-xs font-semibold text-gray-800">
                       {media.name}
                     </p>
-                    <p className="text-xs text-gray-400">
+                    <p className="text-[11px] text-gray-400">
                       {(media.size / (1024 * 1024)).toFixed(2)} MB
                     </p>
                   </div>
@@ -274,13 +276,13 @@ const CreatePost = ({ onPostCreated }) => {
                   onClick={removeMedia}
                   disabled={loading}
                   aria-label="Remove selected media"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-gray-500 transition hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-500 transition hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
                 >
-                  <X size={19} />
+                  <X size={18} />
                 </button>
               </div>
 
-              <div className="flex min-h-[220px] items-center justify-center bg-background p-2 sm:min-h-[300px]">
+              <div className="flex min-h-[200px] items-center justify-center bg-background p-2 sm:min-h-[260px]">
                 {isVideo ? (
                   <video
                     src={preview}
@@ -299,8 +301,8 @@ const CreatePost = ({ onPostCreated }) => {
                 )}
               </div>
 
-              <div className="flex items-center gap-2 border-t border-gray-200 bg-surface px-4 py-3 text-xs font-medium text-green-600">
-                <CheckCircle2 size={16} />
+              <div className="flex items-center gap-2 border-t border-gray-200 bg-surface px-3 py-2.5 text-xs font-medium text-green-600">
+                <CheckCircle2 size={15} />
                 Media ready to share
               </div>
             </div>
@@ -314,23 +316,21 @@ const CreatePost = ({ onPostCreated }) => {
             className="hidden"
           />
         </div>
-      </section>
 
-      {/* Error */}
-      {error && (
-        <div className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">
-          {error}
-        </div>
-      )}
+        {/* ERROR */}
+        {error && (
+          <div className="mx-4 mb-3 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-xs text-red-600 sm:mx-6">
+            {error}
+          </div>
+        )}
 
-      {/* Share section */}
-      <section className="rounded-3xl border border-blue-100 bg-gradient-to-r from-blue-50 via-surface to-indigo-50 p-5 sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        {/* SHARE FOOTER */}
+        <div className="flex flex-col gap-3 border-t border-gray-100 bg-gray-50/50 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
-            <h3 className="font-semibold text-gray-900">
-              Ready to share your moment?
+            <h3 className="text-sm font-semibold text-gray-900">
+              Ready to share?
             </h3>
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="mt-0.5 text-xs text-gray-500">
               Your followers will be able to see your new post.
             </p>
           </div>
@@ -338,22 +338,22 @@ const CreatePost = ({ onPostCreated }) => {
           <button
             type="submit"
             disabled={loading || !media}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-7 py-3.5 text-sm font-semibold text-on-primary shadow-lg shadow-blue-200/60 transition hover:-translate-y-0.5 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 sm:w-auto"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-on-primary shadow-md shadow-blue-200/50 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
             {loading ? (
               <>
-                <LoaderCircle size={18} className="animate-spin" />
+                <LoaderCircle size={17} className="animate-spin" />
                 Sharing...
               </>
             ) : (
               <>
-                <Send size={17} />
+                <Send size={16} />
                 Share Post
               </>
             )}
           </button>
         </div>
-      </section>
+      </div>
     </form>
   );
 };

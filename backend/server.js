@@ -10,6 +10,8 @@ import dns from "node:dns";
 import connectDatabase from "./config/database.js";
 import initializeSocket from "./config/socket.js";
 
+import { publishScheduledStories } from "./controllers/storyController.js";
+
 import exploreRoutes from "./routes/exploreRoutes.js";
 import reelRoutes from "./routes/reelRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
@@ -42,7 +44,6 @@ const allowedOrigins = [
 
 const corsOptions = {
   origin: (origin, callback) => {
-    // Allow requests without an Origin header
     if (!origin) {
       return callback(null, true);
     }
@@ -125,6 +126,14 @@ const startServer = async () => {
   try {
     await connectDatabase();
 
+    // Publish any stories whose scheduled time has arrived.
+    await publishScheduledStories();
+
+    // Check for due scheduled stories every 30 seconds.
+    setInterval(() => {
+      publishScheduledStories();
+    }, 30 * 1000);
+
     const PORT = process.env.PORT || 5000;
 
     httpServer.listen(PORT, () => {
@@ -133,6 +142,8 @@ const startServer = async () => {
       console.log("Socket.IO is ready");
       console.log("Discover posts route: GET /api/posts/discover");
       console.log("The Unsent routes are ready");
+      console.log("Scheduled story publisher is running");
+      console.log("Scheduled stories are checked every 30 seconds");
       console.log("Allowed frontend origins:", allowedOrigins);
     });
   } catch (error) {

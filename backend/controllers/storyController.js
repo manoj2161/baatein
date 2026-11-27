@@ -1,16 +1,15 @@
-
 import mongoose from "mongoose";
 import Story from "../models/Story.js";
 import User from "../models/User.js";
 import cloudinary from "../config/cloudinary.js";
 
+const STORY_DURATIONS = [1, 3, 5, 9, 12, 24];
+
 const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 
-const uploadToCloudinary = (file) => {
-  return new Promise((resolve, reject) => {
-    const resourceType = file.mimetype.startsWith("video/")
-      ? "video"
-      : "image";
+const uploadToCloudinary = (file) =>
+  new Promise((resolve, reject) => {
+    const resourceType = file.mimetype.startsWith("video/") ? "video" : "image";
 
     const stream = cloudinary.uploader.upload_stream(
       {
@@ -28,9 +27,8 @@ const uploadToCloudinary = (file) => {
 
     stream.end(file.buffer);
   });
-};
 
-// CREATE STORY
+// CREATE STORY OR SCHEDULE STORY
 export const createStory = async (req, res) => {
   let uploaded;
 
@@ -38,6 +36,18 @@ export const createStory = async (req, res) => {
     if (!req.file) {
       return res.status(400).json({
         message: "Please select an image or video",
+      });
+    }
+
+    const requestedDuration = req.body?.duration;
+    const duration =
+      requestedDuration === undefined || requestedDuration === ""
+        ? 24
+        : Number(requestedDuration);
+
+    if (!Number.isInteger(duration) || !STORY_DURATIONS.includes(duration)) {
+      return res.status(400).json({
+        message: "Invalid story duration. Choose 1, 3, 5, 9, 12, or 24 hours.",
       });
     }
 
@@ -50,12 +60,25 @@ export const createStory = async (req, res) => {
       });
     }
 
+    let scheduledAt = null;
+
+    if (req.body?.scheduledAt) {
+      scheduledAt = new Date(req.body.scheduledAt);
+
+      if (
+        Number.isNaN(scheduledAt.getTime()) ||
+        scheduledAt.getTime() <= Date.now()
+      ) {
+        return res.status(400).json({
+          message: "Scheduled time must be a valid future date and time",
+        });
+      }
+    }
+
     uploaded = await uploadToCloudinary(req.file);
 
     const audience =
-      req.body?.audience === "closeFriends"
-        ? "closeFriends"
-        : "followers";
+      req.body?.audience === "closeFriends" ? "closeFriends" : "followers";
 
     let hiddenFrom = req.body?.hiddenFrom || [];
 
@@ -67,11 +90,10 @@ export const createStory = async (req, res) => {
       }
     }
 
-    if (!Array.isArray(hiddenFrom)) {
-      hiddenFrom = [];
-    }
-
+    if (!Array.isArray(hiddenFrom)) hiddenFrom = [];
     hiddenFrom = hiddenFrom.filter(isValidId);
+
+    const isScheduled = Boolean(scheduledAt);
 
     const story = await Story.create({
       user: req.user._id,
@@ -80,12 +102,20 @@ export const createStory = async (req, res) => {
       publicId: uploaded.public_id,
       audience,
       hiddenFrom,
+      duration,
+      scheduledAt,
+      status: isScheduled ? "scheduled" : "published",
+      expiresAt: isScheduled
+        ? null
+        : new Date(Date.now() + duration * 60 * 60 * 1000),
     });
 
     await story.populate("user", "username profilePicture");
 
     return res.status(201).json({
-      message: "Story created successfully",
+      message: isScheduled
+        ? "Story scheduled successfully"
+        : "Story created successfully",
       story,
     });
   } catch (error) {
@@ -107,14 +137,56 @@ export const createStory = async (req, res) => {
   }
 };
 
-// GET STORIES FROM FOLLOWED USERS AND YOURSELF
+// AUTOMATICALLY PUBLISH SCHEDULED STORIES
+export const publishScheduledStories = async () => {
+  try {
+    const now = new Date();
+
+    const dueStories = await Story.find({
+      status: "scheduled",
+      scheduledAt: { $lte: now },
+    })
+      .select("_id duration")
+      .lean();
+
+    for (const story of dueStories) {
+      const publishedAt = new Date();
+
+      const result = await Story.updateOne(
+        {
+          _id: story._id,
+          status: "scheduled",
+          scheduledAt: { $lte: publishedAt },
+        },
+        {
+          $set: {
+            status: "published",
+            expiresAt: new Date(
+              publishedAt.getTime() + story.duration * 60 * 60 * 1000,
+            ),
+          },
+        },
+      );
+
+      if (result.modifiedCount > 0) {
+        console.log(`Scheduled story published: ${story._id}`);
+      }
+    }
+
+    if (dueStories.length > 0) {
+      console.log(`Processed ${dueStories.length} scheduled stories`);
+    }
+  } catch (error) {
+    console.error("Scheduled story publishing error:", error);
+  }
+};
+
+// GET STORIES FROM FOLLOWED USERS, CLOSE FRIENDS, AND YOURSELF
 export const getStories = async (req, res) => {
   try {
     const currentUserId = req.user._id;
 
-    const user = await User.findById(currentUserId)
-      .select("following closeFriends")
-      .lean();
+    const user = await User.findById(currentUserId).select("following").lean();
 
     if (!user) {
       return res.status(404).json({
@@ -122,11 +194,18 @@ export const getStories = async (req, res) => {
       });
     }
 
+    const closeFriendOwners = await User.find({
+      closeFriends: currentUserId,
+      isDeleted: false,
+    })
+      .select("_id")
+      .lean();
+
     const userIds = [
       ...new Set([
         currentUserId.toString(),
-        ...(user.following || []).map(String),
-        ...(user.closeFriends || []).map(String),
+        ...(user.following || []).map((id) => id.toString()),
+        ...closeFriendOwners.map((item) => item._id.toString()),
       ]),
     ];
 
@@ -134,12 +213,13 @@ export const getStories = async (req, res) => {
 
     const stories = await Story.find({
       user: { $in: userIds },
+      status: "published",
       expiresAt: { $gt: now },
       hiddenFrom: { $ne: currentUserId },
     })
       .populate({
         path: "user",
-        select: "username profilePicture closeFriends",
+        select: "username profilePicture closeFriends isDeleted",
       })
       .sort({ createdAt: 1, _id: 1 })
       .lean();
@@ -148,7 +228,7 @@ export const getStories = async (req, res) => {
 
     const visibleStories = stories
       .filter((story) => {
-        if (!story.user) return false;
+        if (!story.user || story.user.isDeleted) return false;
 
         if (story.audience === "closeFriends") {
           return (story.user.closeFriends || []).some(
@@ -159,8 +239,7 @@ export const getStories = async (req, res) => {
         return true;
       })
       .map((story) => {
-        const isOwner =
-          story.user._id.toString() === currentUserString;
+        const isOwner = story.user._id.toString() === currentUserString;
 
         const viewers = story.viewers || [];
 
@@ -198,6 +277,28 @@ export const getStories = async (req, res) => {
   }
 };
 
+// GET MY SCHEDULED STORIES
+export const getScheduledStories = async (req, res) => {
+  try {
+    const stories = await Story.find({
+      user: req.user._id,
+      status: "scheduled",
+      scheduledAt: { $gt: new Date() },
+    })
+      .sort({ scheduledAt: 1 })
+      .select("-viewers")
+      .lean();
+
+    return res.status(200).json({ stories });
+  } catch (error) {
+    console.error("Get scheduled stories error:", error);
+
+    return res.status(500).json({
+      message: "Unable to load scheduled stories",
+    });
+  }
+};
+
 // MARK STORY AS VIEWED
 export const viewStory = async (req, res) => {
   try {
@@ -205,13 +306,12 @@ export const viewStory = async (req, res) => {
     const viewerId = req.user._id;
 
     if (!isValidId(storyId)) {
-      return res.status(400).json({
-        message: "Invalid story ID",
-      });
+      return res.status(400).json({ message: "Invalid story ID" });
     }
 
     const story = await Story.findOne({
       _id: storyId,
+      status: "published",
       expiresAt: { $gt: new Date() },
     })
       .select("user audience hiddenFrom viewers")
@@ -235,9 +335,7 @@ export const viewStory = async (req, res) => {
         (id) => id.toString() === viewerId.toString(),
       )
     ) {
-      return res.status(404).json({
-        message: "Story not found.",
-      });
+      return res.status(404).json({ message: "Story not found." });
     }
 
     if (story.audience === "closeFriends") {
@@ -263,6 +361,7 @@ export const viewStory = async (req, res) => {
       await Story.updateOne(
         {
           _id: storyId,
+          status: "published",
           expiresAt: { $gt: new Date() },
           "viewers.user": viewerId,
         },
@@ -279,15 +378,13 @@ export const viewStory = async (req, res) => {
       await Story.updateOne(
         {
           _id: storyId,
+          status: "published",
           expiresAt: { $gt: new Date() },
           "viewers.user": { $ne: viewerId },
         },
         {
           $push: {
-            viewers: {
-              user: viewerId,
-              viewedAt,
-            },
+            viewers: { user: viewerId, viewedAt },
           },
         },
       );
@@ -313,13 +410,12 @@ export const getStoryViewers = async (req, res) => {
     const { storyId } = req.params;
 
     if (!isValidId(storyId)) {
-      return res.status(400).json({
-        message: "Invalid story ID",
-      });
+      return res.status(400).json({ message: "Invalid story ID" });
     }
 
     const story = await Story.findOne({
       _id: storyId,
+      status: "published",
       expiresAt: { $gt: new Date() },
     })
       .select("user viewers")
@@ -358,10 +454,7 @@ export const getStoryViewers = async (req, res) => {
     }
 
     const viewers = Array.from(uniqueViewers.values())
-      .sort(
-        (a, b) =>
-          new Date(b.viewedAt) - new Date(a.viewedAt),
-      )
+      .sort((a, b) => new Date(b.viewedAt) - new Date(a.viewedAt))
       .map((viewer) => ({
         _id: viewer.user._id,
         username: viewer.user.username,
@@ -382,24 +475,21 @@ export const getStoryViewers = async (req, res) => {
   }
 };
 
-// DELETE STORY
+// DELETE STORY OR CANCEL SCHEDULED STORY
 export const deleteStory = async (req, res) => {
   try {
     const { storyId } = req.params;
 
     if (!isValidId(storyId)) {
-      return res.status(400).json({
-        message: "Invalid story ID",
-      });
+      return res.status(400).json({ message: "Invalid story ID" });
     }
 
-    const story = await Story.findById(storyId)
-      .select("user publicId mediaType");
+    const story = await Story.findById(storyId).select(
+      "user publicId mediaType status",
+    );
 
     if (!story) {
-      return res.status(404).json({
-        message: "Story not found",
-      });
+      return res.status(404).json({ message: "Story not found" });
     }
 
     if (story.user.toString() !== req.user._id.toString()) {
@@ -410,17 +500,20 @@ export const deleteStory = async (req, res) => {
 
     try {
       await cloudinary.uploader.destroy(story.publicId, {
-        resource_type:
-          story.mediaType === "video" ? "video" : "image",
+        resource_type: story.mediaType === "video" ? "video" : "image",
       });
     } catch (cloudinaryError) {
       console.error("Story Cloudinary delete error:", cloudinaryError);
     }
 
+    const wasScheduled = story.status === "scheduled";
+
     await story.deleteOne();
 
     return res.status(200).json({
-      message: "Story deleted successfully",
+      message: wasScheduled
+        ? "Scheduled story cancelled successfully"
+        : "Story deleted successfully",
     });
   } catch (error) {
     console.error("Delete story error:", error);

@@ -8,9 +8,13 @@ import Profile from "./pages/Profile";
 import Notifications from "./pages/Notifications";
 import Messages from "./pages/Messages";
 import Search from "./pages/Search";
+import ExplorePeople from "./pages/ExplorePeople";
 import Unsent from "./pages/Unsent";
 import Create from "./pages/Create";
 import Settings from "./pages/Settings";
+
+// Signup verification
+import VerifySignupOtp from "./pages/VerifySignupOtp";
 
 // Password reset pages
 import ForgotPassword from "./pages/ForgotPassword";
@@ -29,23 +33,43 @@ function App() {
         <Route element={<PublicRoute />}>
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
+
+          <Route path="/verify-signup-otp" element={<VerifySignupOtp />} />
+
           <Route path="/forgot-password" element={<ForgotPassword />} />
+
           <Route
             path="/verify-password-reset-otp"
             element={<VerifyPasswordResetOtp />}
           />
+
           <Route path="/reset-password" element={<ResetPassword />} />
         </Route>
 
         {/* Protected Routes */}
         <Route element={<ProtectedRoute />}>
           <Route path="/" element={<Home />} />
+
+          {/* Explore and Search */}
+          <Route path="/explore" element={<ExplorePeople />} />
           <Route path="/search" element={<Search />} />
+
+          {/* Profile */}
           <Route path="/profile/:userId" element={<Profile />} />
+
+          {/* Notifications */}
           <Route path="/notifications" element={<Notifications />} />
+
+          {/* Messages */}
           <Route path="/messages" element={<Messages />} />
+
+          {/* Unsent */}
           <Route path="/unsent" element={<Unsent />} />
+
+          {/* Create */}
           <Route path="/create" element={<Create />} />
+
+          {/* Settings */}
           <Route path="/settings" element={<Settings />} />
         </Route>
 
