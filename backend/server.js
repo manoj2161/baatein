@@ -28,10 +28,13 @@ const app = express();
 const httpServer = createServer(app);
 
 // CORS CONFIGURATION
+const isDevelopment = process.env.NODE_ENV === "development";
+
 const allowedOrigins = [
-  "http://localhost:5173",
-  "http://127.0.0.1:5173",
+  ...(isDevelopment ? ["http://localhost:5173", "http://127.0.0.1:5173"] : []),
+
   process.env.CLIENT_URL,
+
   process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
 ]
   .filter(Boolean)
@@ -39,6 +42,7 @@ const allowedOrigins = [
 
 const corsOptions = {
   origin: (origin, callback) => {
+    // Allow requests without an Origin header
     if (!origin) {
       return callback(null, true);
     }
@@ -50,12 +54,16 @@ const corsOptions = {
     }
 
     console.error("Blocked by CORS:", origin);
+
     return callback(new Error("Not allowed by CORS"));
   },
 
   credentials: true,
+
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+
   allowedHeaders: ["Content-Type", "Authorization"],
+
   optionsSuccessStatus: 204,
 };
 
@@ -71,17 +79,22 @@ app.set("io", io);
 
 // API ROUTES
 app.use("/api/auth", authRoutes);
+
 app.use("/api/users", followRoutes);
 app.use("/api/users", userRoutes);
+
 app.use("/api/privacy", privacyRoutes);
 
-// POSTS
 app.use("/api/posts", postRoutes);
 
 app.use("/api/stories", storyRoutes);
+
 app.use("/api/notifications", notificationRoutes);
+
 app.use("/api/messages", messageRoutes);
+
 app.use("/api/explore", exploreRoutes);
+
 app.use("/api/reels", reelRoutes);
 
 // THE UNSENT
@@ -116,6 +129,7 @@ const startServer = async () => {
 
     httpServer.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
+      console.log("Environment:", process.env.NODE_ENV || "not specified");
       console.log("Socket.IO is ready");
       console.log("Discover posts route: GET /api/posts/discover");
       console.log("The Unsent routes are ready");
