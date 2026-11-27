@@ -45,28 +45,23 @@ const Login = () => {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <div className="w-full max-w-[420px] rounded-2xl border border-gray-200 bg-surface p-7 shadow-sm sm:p-10">
-        {/* Logo */}
         <Link to="/" className="mb-8 flex items-center justify-center gap-3">
           <ThemeLogo className="h-10 w-auto" alt="Baatein logo" />
         </Link>
 
-        {/* Heading */}
         <div className="mb-8 text-center">
           <h1 className="text-2xl font-bold text-gray-900">Welcome back</h1>
-
           <p className="mt-2 text-sm text-gray-500">
             Login to continue sharing your moments.
           </p>
         </div>
 
-        {/* Error */}
         {error && (
           <div className="mb-5 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">
             {error}
           </div>
         )}
 
-        {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label
@@ -119,6 +114,15 @@ const Login = () => {
             </div>
           </div>
 
+          <div className="text-right">
+            <Link
+              to="/forgot-password"
+              className="text-sm font-medium text-primary hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
+
           <button
             type="submit"
             disabled={loading}
@@ -128,7 +132,6 @@ const Login = () => {
           </button>
         </form>
 
-        {/* Footer */}
         <p className="mt-7 text-center text-sm text-gray-500">
           Don't have an account?{" "}
           <Link

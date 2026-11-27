@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useMemo, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -12,8 +12,12 @@ import { CheckCircle2, XCircle, ArrowLeft } from "lucide-react-native";
 
 import { useAuth } from "../context/AuthContext";
 import { getCurrentUser } from "../services/authService";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 
 export default function EmailVerificationScreen() {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const router = useRouter();
   const { status } = useLocalSearchParams<{ status?: string }>();
   const { updateUser } = useAuth();
@@ -61,7 +65,7 @@ export default function EmailVerificationScreen() {
       <View style={styles.content}>
         {isRefreshing ? (
           <>
-            <ActivityIndicator size="large" color="#315EFB" />
+            <ActivityIndicator size="large" color={colors.primary} />
 
             <Text style={styles.title}>Updating your account</Text>
 
@@ -73,7 +77,7 @@ export default function EmailVerificationScreen() {
         ) : isSuccess ? (
           <>
             <View style={styles.successIcon}>
-              <CheckCircle2 size={48} color="#16A34A" />
+              <CheckCircle2 size={48} color={colors.success} />
             </View>
 
             <Text style={styles.title}>Email Verified!</Text>
@@ -93,7 +97,7 @@ export default function EmailVerificationScreen() {
         ) : (
           <>
             <View style={styles.errorIcon}>
-              <XCircle size={48} color="#E53935" />
+              <XCircle size={48} color={colors.danger} />
             </View>
 
             <Text style={styles.title}>Verification Failed</Text>
@@ -116,10 +120,10 @@ export default function EmailVerificationScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: colors.background,
   },
   content: {
     flex: 1,
@@ -131,7 +135,7 @@ const styles = StyleSheet.create({
     width: 90,
     height: 90,
     borderRadius: 30,
-    backgroundColor: "#E9F9EF",
+    backgroundColor: colors.successSoft,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 25,
@@ -140,7 +144,7 @@ const styles = StyleSheet.create({
     width: 90,
     height: 90,
     borderRadius: 30,
-    backgroundColor: "#FFF0F0",
+    backgroundColor: colors.dangerSoft,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 25,
@@ -148,13 +152,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 25,
     fontWeight: "800",
-    color: "#171717",
+    color: colors.foreground,
     textAlign: "center",
     marginBottom: 12,
   },
   description: {
     fontSize: 14,
-    color: "#777777",
+    color: colors.gray500,
     textAlign: "center",
     lineHeight: 23,
     marginBottom: 30,
@@ -162,14 +166,19 @@ const styles = StyleSheet.create({
   primaryButton: {
     width: "100%",
     height: 53,
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
     borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
   },
   primaryButtonText: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontSize: 15,
     fontWeight: "700",
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -23,6 +23,8 @@ import { showCustomAlert } from "../custom-alert";
 
 import { useAuth } from "../../context/AuthContext";
 import { toggleLike, addComment, deletePost } from "../../services/postService";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 
 interface PostUser {
   _id?: string;
@@ -55,6 +57,8 @@ interface FeedPostProps {
 }
 
 export default function FeedPost({ post, onDelete }: FeedPostProps) {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const { user } = useAuth();
   const router = useRouter();
 
@@ -297,7 +301,7 @@ export default function FeedPost({ post, onDelete }: FeedPostProps) {
               onPress={() => setMenuOpen((previous) => !previous)}
               disabled={deleting}
             >
-              <MoreHorizontal size={23} color="#555555" />
+              <MoreHorizontal size={23} color={colors.gray600} />
             </Pressable>
 
             {menuOpen && (
@@ -307,7 +311,7 @@ export default function FeedPost({ post, onDelete }: FeedPostProps) {
                   onPress={handleDelete}
                   disabled={deleting}
                 >
-                  <Trash2 size={17} color="#E04444" />
+                  <Trash2 size={17} color={colors.danger} />
                   <Text style={styles.deleteMenuText}>Delete post</Text>
                 </Pressable>
               </View>
@@ -340,14 +344,14 @@ export default function FeedPost({ post, onDelete }: FeedPostProps) {
         <Pressable style={styles.actionButton} onPress={handleLike}>
           <Heart
             size={24}
-            color={liked ? "#EF4444" : "#444444"}
-            fill={liked ? "#EF4444" : "transparent"}
+            color={liked ? colors.danger : colors.gray700}
+            fill={liked ? colors.danger : "transparent"}
           />
           <Text style={styles.actionCount}>{likesCount}</Text>
         </Pressable>
 
         <View style={styles.actionButton}>
-          <MessageCircle size={23} color="#444444" />
+          <MessageCircle size={23} color={colors.gray700} />
           <Text style={styles.actionCount}>{comments.length}</Text>
         </View>
       </View>
@@ -372,7 +376,7 @@ export default function FeedPost({ post, onDelete }: FeedPostProps) {
               setCommentText("");
             }}
           >
-            <X size={18} color="#555555" />
+            <X size={18} color={colors.gray600} />
           </Pressable>
         </View>
       )}
@@ -386,7 +390,7 @@ export default function FeedPost({ post, onDelete }: FeedPostProps) {
               ? `Reply to @${replyingTo.user?.username || "User"}...`
               : "Write a comment..."
           }
-          placeholderTextColor="#999999"
+          placeholderTextColor={colors.gray400}
           value={commentText}
           onChangeText={setCommentText}
           maxLength={1000}
@@ -401,16 +405,16 @@ export default function FeedPost({ post, onDelete }: FeedPostProps) {
           disabled={loading || !commentText.trim()}
         >
           {loading ? (
-            <ActivityIndicator size="small" color="#315efb" />
+            <ActivityIndicator size="small" color={colors.primary} />
           ) : (
-            <Send size={19} color="#315efb" />
+            <Send size={19} color={colors.primary} />
           )}
         </Pressable>
       </View>
 
       {deleting && (
         <View style={styles.deletingOverlay}>
-          <ActivityIndicator color="#315efb" />
+          <ActivityIndicator color={colors.primary} />
           <Text style={styles.deletingText}>Deleting post...</Text>
         </View>
       )}
@@ -418,11 +422,11 @@ export default function FeedPost({ post, onDelete }: FeedPostProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   container: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.gray200,
     borderRadius: 14,
     marginBottom: 18,
     overflow: "visible",
@@ -448,12 +452,12 @@ const styles = StyleSheet.create({
     width: 43,
     height: 43,
     borderRadius: 22,
-    backgroundColor: "#315efb",
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarLetter: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontSize: 17,
     fontWeight: "700",
   },
@@ -464,11 +468,11 @@ const styles = StyleSheet.create({
   username: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#171717",
+    color: colors.foreground,
   },
   date: {
     fontSize: 11,
-    color: "#888888",
+    color: colors.gray500,
   },
   menuContainer: {
     position: "relative",
@@ -486,9 +490,9 @@ const styles = StyleSheet.create({
     top: 40,
     right: 0,
     width: 155,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#EEEEEE",
+    borderColor: colors.gray200,
     borderRadius: 10,
     elevation: 6,
     shadowColor: "#000000",
@@ -505,19 +509,19 @@ const styles = StyleSheet.create({
   deleteMenuText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#E04444",
+    color: colors.danger,
   },
   caption: {
     paddingHorizontal: 15,
     paddingBottom: 12,
     fontSize: 14,
     lineHeight: 21,
-    color: "#333333",
+    color: colors.gray800,
   },
   media: {
     width: "100%",
     height: 380,
-    backgroundColor: "#F5F5F5",
+    backgroundColor: colors.gray100,
   },
   actions: {
     flexDirection: "row",
@@ -526,7 +530,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingVertical: 13,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F1F1",
+    borderBottomColor: colors.gray200,
   },
   actionButton: {
     flexDirection: "row",
@@ -536,7 +540,7 @@ const styles = StyleSheet.create({
   actionCount: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#444444",
+    color: colors.gray700,
   },
   commentsContainer: {
     paddingHorizontal: 15,
@@ -560,12 +564,12 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: "#315efb",
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   commentAvatarLetter: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -575,13 +579,14 @@ const styles = StyleSheet.create({
   comment: {
     fontSize: 13,
     lineHeight: 19,
+    color: colors.foreground,
   },
   commentUsername: {
     fontWeight: "700",
-    color: "#222222",
+    color: colors.foreground,
   },
   commentText: {
-    color: "#555555",
+    color: colors.gray600,
   },
   commentMeta: {
     flexDirection: "row",
@@ -592,18 +597,18 @@ const styles = StyleSheet.create({
   replyButtonText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#315efb",
+    color: colors.primary,
   },
   commentDate: {
     fontSize: 10,
-    color: "#999999",
+    color: colors.gray400,
   },
   repliesContainer: {
     marginLeft: 19,
     marginTop: 12,
     paddingLeft: 11,
     borderLeftWidth: 2,
-    borderLeftColor: "#E5E7EB",
+    borderLeftColor: colors.gray200,
     gap: 13,
   },
   replyWrapper: {
@@ -613,7 +618,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#F3F6FF",
+    backgroundColor: colors.gray100,
     marginHorizontal: 13,
     marginTop: 10,
     paddingHorizontal: 11,
@@ -622,7 +627,7 @@ const styles = StyleSheet.create({
   },
   replyingText: {
     fontSize: 12,
-    color: "#315efb",
+    color: colors.primary,
     fontWeight: "600",
   },
   commentInputContainer: {
@@ -635,11 +640,11 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 42,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.gray200,
     borderRadius: 9,
     paddingHorizontal: 12,
     fontSize: 13,
-    color: "#171717",
+    color: colors.foreground,
   },
   sendButton: {
     width: 40,
@@ -660,7 +665,12 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   deletingText: {
-    color: "#555555",
+    color: colors.gray600,
     fontSize: 12,
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

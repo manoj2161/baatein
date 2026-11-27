@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useMemo, useCallback, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -19,8 +19,12 @@ import {
   unblockUser,
   type BlockedUser,
 } from "../services/blockService";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 
 export default function BlockedUsersScreen() {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const router = useRouter();
 
   const [users, setUsers] = useState<BlockedUser[]>([]);
@@ -99,7 +103,7 @@ export default function BlockedUsersScreen() {
           <Image source={{ uri: item.profilePicture }} style={styles.avatar} />
         ) : (
           <View style={styles.avatarPlaceholder}>
-            <UserRound size={24} color="#777" />
+            <UserRound size={24} color={colors.gray500} />
           </View>
         )}
 
@@ -126,7 +130,7 @@ export default function BlockedUsersScreen() {
           activeOpacity={0.8}
         >
           {isUnblocking ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
+            <ActivityIndicator size="small" color={colors.onPrimary} />
           ) : (
             <Text style={styles.unblockText}>Unblock</Text>
           )}
@@ -143,7 +147,7 @@ export default function BlockedUsersScreen() {
             style={styles.backButton}
             onPress={() => router.back()}
           >
-            <ArrowLeft size={23} color="#171717" />
+            <ArrowLeft size={23} color={colors.foreground} />
           </TouchableOpacity>
 
           <Text style={styles.headerTitle}>Blocked Users</Text>
@@ -152,7 +156,7 @@ export default function BlockedUsersScreen() {
         </View>
 
         <View style={styles.descriptionContainer}>
-          <ShieldBan size={19} color="#777" />
+          <ShieldBan size={19} color={colors.gray500} />
           <Text style={styles.description}>
             These accounts cannot interact with you while they are blocked.
           </Text>
@@ -160,7 +164,7 @@ export default function BlockedUsersScreen() {
 
         {loading ? (
           <View style={styles.centerContent}>
-            <ActivityIndicator size="large" color="#171717" />
+            <ActivityIndicator size="large" color={colors.foreground} />
           </View>
         ) : (
           <FlatList
@@ -176,13 +180,13 @@ export default function BlockedUsersScreen() {
               <RefreshControl
                 refreshing={refreshing}
                 onRefresh={() => loadBlockedUsers(true)}
-                tintColor="#171717"
+                tintColor={colors.foreground}
               />
             }
             ListEmptyComponent={
               <View style={styles.emptyContainer}>
                 <View style={styles.emptyIcon}>
-                  <ShieldBan size={30} color="#777" />
+                  <ShieldBan size={30} color={colors.gray500} />
                 </View>
 
                 <Text style={styles.emptyTitle}>No blocked users</Text>
@@ -199,14 +203,14 @@ export default function BlockedUsersScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
   },
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
   },
   header: {
     height: 58,
@@ -215,7 +219,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 18,
     borderBottomWidth: 1,
-    borderBottomColor: "#EEEEEE",
+    borderBottomColor: colors.gray200,
   },
   backButton: {
     width: 38,
@@ -225,7 +229,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: "700",
-    color: "#171717",
+    color: colors.foreground,
   },
   headerSpacer: {
     width: 38,
@@ -239,7 +243,7 @@ const styles = StyleSheet.create({
   },
   description: {
     flex: 1,
-    color: "#777777",
+    color: colors.gray500,
     fontSize: 13,
     lineHeight: 19,
   },
@@ -252,20 +256,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "#F0F0F0",
+    borderBottomColor: colors.gray200,
     gap: 12,
   },
   avatar: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: "#EEEEEE",
+    backgroundColor: colors.gray200,
   },
   avatarPlaceholder: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: "#F0F0F0",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -274,16 +278,16 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   fullName: {
-    color: "#171717",
+    color: colors.foreground,
     fontSize: 14,
     fontWeight: "700",
   },
   username: {
-    color: "#777777",
+    color: colors.gray500,
     fontSize: 12,
   },
   bio: {
-    color: "#888888",
+    color: colors.gray500,
     fontSize: 12,
     marginTop: 2,
   },
@@ -292,12 +296,12 @@ const styles = StyleSheet.create({
     height: 34,
     paddingHorizontal: 12,
     borderRadius: 8,
-    backgroundColor: "#171717",
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   unblockText: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontSize: 12,
     fontWeight: "600",
   },
@@ -319,7 +323,7 @@ const styles = StyleSheet.create({
     width: 68,
     height: 68,
     borderRadius: 34,
-    backgroundColor: "#F2F2F2",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16,
@@ -327,13 +331,18 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 17,
     fontWeight: "700",
-    color: "#171717",
+    color: colors.foreground,
     marginBottom: 7,
   },
   emptyDescription: {
     fontSize: 13,
-    color: "#888888",
+    color: colors.gray500,
     textAlign: "center",
     lineHeight: 19,
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

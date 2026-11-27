@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useMemo, useCallback, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -28,8 +28,12 @@ import {
   markAllNotificationsAsRead,
   respondToFollowRequest,
 } from "../../services/notificationService";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 
 export default function NotificationsScreen() {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const router = useRouter();
 
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
@@ -134,15 +138,15 @@ export default function NotificationsScreen() {
   const getNotificationIcon = (type: AppNotification["type"]) => {
     switch (type) {
       case "like":
-        return <Heart size={17} color="#E53935" fill="#E53935" />;
+        return <Heart size={17} color={colors.danger} fill={colors.danger} />;
       case "comment":
-        return <MessageCircle size={17} color="#315EFB" />;
+        return <MessageCircle size={17} color={colors.primary} />;
       case "follow":
-        return <UserPlus size={17} color="#16A36A" />;
+        return <UserPlus size={17} color={colors.success} />;
       case "follow_request":
-        return <UserPlus size={17} color="#315EFB" />;
+        return <UserPlus size={17} color={colors.primary} />;
       default:
-        return <Bell size={17} color="#777777" />;
+        return <Bell size={17} color={colors.gray500} />;
     }
   };
 
@@ -232,7 +236,7 @@ export default function NotificationsScreen() {
                   disabled={respondingTo !== null}
                 >
                   {respondingTo === item._id ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
+                    <ActivityIndicator size="small" color={colors.onPrimary} />
                   ) : <Text style={styles.acceptRequestText}>Confirm</Text>}
                 </Pressable>
                 <Pressable
@@ -263,7 +267,7 @@ export default function NotificationsScreen() {
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backButton}>
-          <ArrowLeft size={23} color="#222222" />
+          <ArrowLeft size={23} color={colors.foreground} />
         </Pressable>
 
         <View style={styles.headerTitleContainer}>
@@ -282,11 +286,11 @@ export default function NotificationsScreen() {
           disabled={unreadCount === 0 || markingAll}
         >
           {markingAll ? (
-            <ActivityIndicator size="small" color="#315EFB" />
+            <ActivityIndicator size="small" color={colors.primary} />
           ) : (
             <CheckCheck
               size={21}
-              color={unreadCount > 0 ? "#315EFB" : "#AAAAAA"}
+              color={unreadCount > 0 ? colors.primary : colors.gray400}
             />
           )}
         </Pressable>
@@ -294,12 +298,12 @@ export default function NotificationsScreen() {
 
       {loading ? (
         <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color="#315EFB" />
+          <ActivityIndicator size="large" color={colors.primary} />
           <Text style={styles.loadingText}>Loading notifications...</Text>
         </View>
       ) : error ? (
         <View style={styles.centerContainer}>
-          <Bell size={38} color="#BBBBBB" />
+          <Bell size={38} color={colors.gray400} />
           <Text style={styles.errorText}>{error}</Text>
           <Pressable
             style={styles.retryButton}
@@ -325,14 +329,14 @@ export default function NotificationsScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              tintColor="#315EFB"
-              colors={["#315EFB"]}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
             />
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <View style={styles.emptyIcon}>
-                <Bell size={34} color="#315EFB" />
+                <Bell size={34} color={colors.primary} />
               </View>
               <Text style={styles.emptyTitle}>No notifications yet</Text>
               <Text style={styles.emptySubtitle}>
@@ -347,10 +351,10 @@ export default function NotificationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
   },
   header: {
     height: 65,
@@ -358,8 +362,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#EEEEEE",
-    backgroundColor: "#FFFFFF",
+    borderBottomColor: colors.gray200,
+    backgroundColor: colors.surface,
   },
   backButton: {
     width: 38,
@@ -374,23 +378,23 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 19,
     fontWeight: "800",
-    color: "#171717",
+    color: colors.foreground,
   },
   headerSubtitle: {
     fontSize: 11,
-    color: "#777777",
+    color: colors.gray500,
     marginTop: 2,
   },
   markAllButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
   },
   disabledButton: {
-    backgroundColor: "#F5F5F5",
+    backgroundColor: colors.gray100,
   },
   listContent: {
     paddingBottom: 25,
@@ -402,11 +406,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 13,
     borderBottomWidth: 1,
-    borderBottomColor: "#F2F2F2",
-    backgroundColor: "#FFFFFF",
+    borderBottomColor: colors.gray200,
+    backgroundColor: colors.surface,
   },
   unreadNotification: {
-    backgroundColor: "#F4F7FF",
+    backgroundColor: colors.gray100,
   },
   avatarWrapper: {
     width: 52,
@@ -417,20 +421,20 @@ const styles = StyleSheet.create({
     width: 49,
     height: 49,
     borderRadius: 25,
-    backgroundColor: "#EEEEEE",
+    backgroundColor: colors.gray200,
   },
   avatarPlaceholder: {
     width: 49,
     height: 49,
     borderRadius: 25,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarLetter: {
     fontSize: 19,
     fontWeight: "800",
-    color: "#315EFB",
+    color: colors.primary,
   },
   typeIcon: {
     position: "absolute",
@@ -439,9 +443,9 @@ const styles = StyleSheet.create({
     width: 25,
     height: 25,
     borderRadius: 13,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#EEEEEE",
+    borderColor: colors.gray200,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -460,13 +464,13 @@ const styles = StyleSheet.create({
     minWidth: 88,
     height: 32,
     borderRadius: 7,
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 12,
   },
   acceptRequestText: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -474,18 +478,18 @@ const styles = StyleSheet.create({
     minWidth: 76,
     height: 32,
     borderRadius: 7,
-    backgroundColor: "#F1F1F1",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 12,
   },
   rejectRequestText: {
-    color: "#444444",
+    color: colors.gray700,
     fontSize: 12,
     fontWeight: "700",
   },
   requestHandledText: {
-    color: "#777777",
+    color: colors.gray500,
     fontSize: 11,
     marginTop: 8,
     fontWeight: "600",
@@ -493,28 +497,28 @@ const styles = StyleSheet.create({
   notificationText: {
     fontSize: 13,
     lineHeight: 19,
-    color: "#555555",
+    color: colors.gray600,
   },
   senderName: {
     fontWeight: "800",
-    color: "#171717",
+    color: colors.foreground,
   },
   timeText: {
     fontSize: 11,
-    color: "#999999",
+    color: colors.gray400,
     marginTop: 5,
   },
   postThumbnail: {
     width: 43,
     height: 50,
     borderRadius: 7,
-    backgroundColor: "#EEEEEE",
+    backgroundColor: colors.gray200,
   },
   unreadDot: {
     width: 9,
     height: 9,
     borderRadius: 5,
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
     marginHorizontal: 5,
   },
   centerContainer: {
@@ -525,12 +529,12 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: 13,
-    color: "#888888",
+    color: colors.gray500,
     marginTop: 12,
   },
   errorText: {
     fontSize: 13,
-    color: "#777777",
+    color: colors.gray500,
     textAlign: "center",
     marginTop: 14,
   },
@@ -539,10 +543,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     paddingVertical: 10,
     borderRadius: 9,
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
   },
   retryText: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontSize: 13,
     fontWeight: "700",
   },
@@ -559,7 +563,7 @@ const styles = StyleSheet.create({
     width: 76,
     height: 76,
     borderRadius: 38,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 18,
@@ -567,13 +571,18 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#222222",
+    color: colors.foreground,
   },
   emptySubtitle: {
     fontSize: 13,
     lineHeight: 20,
-    color: "#888888",
+    color: colors.gray500,
     textAlign: "center",
     marginTop: 8,
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

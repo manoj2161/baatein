@@ -179,21 +179,83 @@ export const AuthProvider = ({ children }) => {
     0,
   );
 
+  // SIGNUP: Request OTP. Do not authenticate yet.
   const signup = async (formData) => {
     const response = await api.post("/auth/signup", formData);
+    return response.data;
+  };
 
-    const userData = response.data.user || response.data;
+  // RESEND SIGNUP OTP.
+  const resendSignupOtp = async (email) => {
+    const response = await api.post("/auth/signup/resend-otp", {
+      email,
+    });
+
+    return response.data;
+  };
+
+  // VERIFY SIGNUP OTP: Authentication happens here.
+  const verifySignupOtp = async ({ email, otp }) => {
+    const response = await api.post("/auth/signup/verify-otp", {
+      email,
+      otp,
+    });
+
+    const userData = response.data.user;
+
+    if (!userData) {
+      throw new Error("Signup verification did not return user information.");
+    }
 
     setUser(userData);
     return response.data;
   };
 
+  // LOGIN: Email and password only. No OTP.
   const login = async (formData) => {
     const response = await api.post("/auth/login", formData);
 
-    const userData = response.data.user || response.data;
+    const userData = response.data.user;
+
+    if (!userData) {
+      throw new Error("Login did not return user information.");
+    }
 
     setUser(userData);
+    return response.data;
+  };
+
+  // FORGOT PASSWORD: Request OTP.
+  const forgotPassword = async (email) => {
+    const response = await api.post("/auth/forgot-password", {
+      email,
+    });
+
+    return response.data;
+  };
+
+  // RESEND PASSWORD RESET OTP.
+  const resendPasswordResetOtp = async (email) => {
+    const response = await api.post("/auth/forgot-password/resend-otp", {
+      email,
+    });
+
+    return response.data;
+  };
+
+  // VERIFY PASSWORD RESET OTP.
+  const verifyPasswordResetOtp = async ({ email, otp }) => {
+    const response = await api.post("/auth/forgot-password/verify-otp", {
+      email,
+      otp,
+    });
+
+    return response.data;
+  };
+
+  // RESET PASSWORD AFTER OTP VERIFICATION.
+  const resetPassword = async (formData) => {
+    const response = await api.post("/auth/reset-password", formData);
     return response.data;
   };
 
@@ -228,8 +290,18 @@ export const AuthProvider = ({ children }) => {
         unreadCounts,
         totalUnreadCount,
         notificationUnreadCount,
+
         signup,
+        resendSignupOtp,
+        verifySignupOtp,
+
         login,
+
+        forgotPassword,
+        resendPasswordResetOtp,
+        verifyPasswordResetOtp,
+        resetPassword,
+
         logout,
         clearAuth,
         updateUser,

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useMemo, useEffect, useState, type ReactNode } from "react";
 import {
   Modal,
   Pressable,
@@ -7,6 +7,8 @@ import {
   View,
 } from "react-native";
 import { AlertCircle, CheckCircle2, Info, TriangleAlert } from "lucide-react-native";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 
 type AlertButtonStyle = "default" | "cancel" | "destructive";
 
@@ -51,6 +53,8 @@ function getAlertType(title: string) {
 }
 
 export function CustomAlertProvider({ children }: { children: ReactNode }) {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const [alert, setAlert] = useState<AlertState | null>(null);
   const [visible, setVisible] = useState(false);
 
@@ -75,7 +79,8 @@ export function CustomAlertProvider({ children }: { children: ReactNode }) {
         : type === "warning"
           ? TriangleAlert
           : Info;
-  const iconColor = type === "success" ? "#16A36A" : type === "error" ? "#E5484D" : "#315EFB";
+  const iconColor =
+    type === "success" ? colors.success : type === "error" ? colors.danger : colors.primary;
 
   return (
     <>
@@ -140,7 +145,7 @@ export function CustomAlertProvider({ children }: { children: ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: "rgba(15, 23, 42, 0.48)",
@@ -151,7 +156,7 @@ const styles = StyleSheet.create({
   dialog: {
     width: "100%",
     maxWidth: 380,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderRadius: 20,
     padding: 22,
     shadowColor: "#000000",
@@ -174,12 +179,12 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    color: "#171A24",
+    color: colors.foreground,
     fontSize: 18,
     fontWeight: "800",
   },
   message: {
-    color: "#626B7C",
+    color: colors.gray500,
     fontSize: 14,
     lineHeight: 21,
     marginTop: 15,
@@ -206,25 +211,30 @@ const styles = StyleSheet.create({
     minWidth: 112,
   },
   primaryButton: {
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
   },
   cancelButton: {
-    backgroundColor: "#F1F3F8",
+    backgroundColor: colors.gray100,
   },
   destructiveButton: {
-    backgroundColor: "#FFF0F0",
+    backgroundColor: colors.dangerSoft,
   },
   buttonText: {
     fontSize: 14,
     fontWeight: "700",
   },
   primaryButtonText: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
   },
   cancelButtonText: {
-    color: "#596273",
+    color: colors.gray500,
   },
   destructiveButtonText: {
-    color: "#D92D35",
+    color: colors.danger,
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

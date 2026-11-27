@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useMemo, useCallback, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -28,10 +28,14 @@ import {
   deleteUnsent,
   UnsentMessage,
 } from "../../services/unsentService";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 
 type ActiveTab = "all" | "mine";
 
 export default function UnsentScreen() {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const router = useRouter();
 
   const [activeTab, setActiveTab] = useState<ActiveTab>("all");
@@ -212,9 +216,9 @@ export default function UnsentScreen() {
                 disabled={isDeleting}
               >
                 {isDeleting ? (
-                  <ActivityIndicator size="small" color="#D64545" />
+                  <ActivityIndicator size="small" color={colors.danger} />
                 ) : (
-                  <Trash2 size={17} color="#D64545" />
+                  <Trash2 size={17} color={colors.danger} />
                 )}
               </Pressable>
             )}
@@ -232,12 +236,12 @@ export default function UnsentScreen() {
                 disabled={isReacting || isDeleting}
               >
                 {isReacting ? (
-                  <ActivityIndicator size="small" color="#315EFB" />
+                  <ActivityIndicator size="small" color={colors.primary} />
                 ) : (
                   <Heart
                     size={18}
-                    color={item.isReacted ? "#315EFB" : "#777777"}
-                    fill={item.isReacted ? "#315EFB" : "transparent"}
+                    color={item.isReacted ? colors.primary : colors.gray500}
+                    fill={item.isReacted ? colors.primary : "transparent"}
                   />
                 )}
 
@@ -256,7 +260,7 @@ export default function UnsentScreen() {
                 onPress={() => openReplies(item._id)}
                 disabled={isDeleting}
               >
-                <MessageCircle size={18} color="#777777" />
+                <MessageCircle size={18} color={colors.gray500} />
                 <Text style={styles.actionText}>{item.replyCount}</Text>
               </Pressable>
             </>
@@ -282,7 +286,7 @@ export default function UnsentScreen() {
     if (loading) {
       return (
         <View style={styles.stateContainer}>
-          <ActivityIndicator size="large" color="#315EFB" />
+          <ActivityIndicator size="large" color={colors.primary} />
           <Text style={styles.stateText}>Loading your space...</Text>
         </View>
       );
@@ -291,7 +295,7 @@ export default function UnsentScreen() {
     if (error) {
       return (
         <View style={styles.stateContainer}>
-          <RefreshCw size={35} color="#315EFB" />
+          <RefreshCw size={35} color={colors.primary} />
 
           <Text style={styles.emptyHeading}>Unable to load messages</Text>
 
@@ -314,7 +318,7 @@ export default function UnsentScreen() {
       return (
         <View style={styles.stateContainer}>
           <View style={styles.iconContainer}>
-            <PenLine size={34} color="#315EFB" />
+            <PenLine size={34} color={colors.primary} />
           </View>
 
           <Text style={styles.emptyHeading}>
@@ -327,7 +331,7 @@ export default function UnsentScreen() {
           </Text>
 
           <Pressable style={styles.emptyWriteButton} onPress={openCreateScreen}>
-            <Plus size={17} color="#FFFFFF" />
+            <Plus size={17} color={colors.onPrimary} />
             <Text style={styles.emptyWriteText}>Write an Unsent</Text>
           </Pressable>
         </View>
@@ -337,7 +341,7 @@ export default function UnsentScreen() {
     return (
       <View style={styles.stateContainer}>
         <View style={styles.iconContainer}>
-          <PenLine size={34} color="#315EFB" />
+          <PenLine size={34} color={colors.primary} />
         </View>
 
         <Text style={styles.emptyHeading}>Your unsent words belong here.</Text>
@@ -366,7 +370,7 @@ export default function UnsentScreen() {
           </View>
 
           <Pressable style={styles.writeButton} onPress={openCreateScreen}>
-            <Plus size={20} color="#FFFFFF" />
+            <Plus size={20} color={colors.onPrimary} />
           </Pressable>
         </View>
 
@@ -457,25 +461,25 @@ export default function UnsentScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            tintColor="#315EFB"
-            colors={["#315EFB"]}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
           />
         }
         showsVerticalScrollIndicator={false}
       />
 
       <Pressable style={styles.floatingButton} onPress={openCreateScreen}>
-        <Plus size={21} color="#FFFFFF" />
+        <Plus size={21} color={colors.onPrimary} />
         <Text style={styles.floatingButtonText}>Write an Unsent</Text>
       </Pressable>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: colors.background,
     paddingHorizontal: 18,
   },
   header: {
@@ -494,11 +498,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 25,
     fontWeight: "800",
-    color: "#315EFB",
+    color: colors.primary,
   },
   subtitle: {
     fontSize: 13,
-    color: "#777777",
+    color: colors.gray500,
     lineHeight: 20,
     marginTop: 7,
   },
@@ -506,13 +510,13 @@ const styles = StyleSheet.create({
     width: 43,
     height: 43,
     borderRadius: 14,
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   tabsContainer: {
     flexDirection: "row",
-    backgroundColor: "#EEEEF2",
+    backgroundColor: colors.gray100,
     borderRadius: 13,
     padding: 4,
     marginTop: 20,
@@ -527,16 +531,16 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   activeTabButton: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     elevation: 2,
   },
   tabText: {
-    color: "#777777",
+    color: colors.gray500,
     fontSize: 13,
     fontWeight: "600",
   },
   activeTabText: {
-    color: "#315EFB",
+    color: colors.primary,
     fontWeight: "800",
   },
   tabCount: {
@@ -544,20 +548,20 @@ const styles = StyleSheet.create({
     height: 21,
     paddingHorizontal: 5,
     borderRadius: 7,
-    backgroundColor: "#E3E3E8",
+    backgroundColor: colors.gray200,
     alignItems: "center",
     justifyContent: "center",
   },
   activeTabCount: {
-    backgroundColor: "#EFF4FF",
+    backgroundColor: colors.gray100,
   },
   tabCountText: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#777777",
+    color: colors.gray500,
   },
   activeTabCountText: {
-    color: "#315EFB",
+    color: colors.primary,
   },
   listContent: {
     paddingBottom: 100,
@@ -568,12 +572,12 @@ const styles = StyleSheet.create({
     paddingBottom: 75,
   },
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderRadius: 17,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: "#EEEEEE",
+    borderColor: colors.gray200,
   },
   cardHeader: {
     flexDirection: "row",
@@ -583,12 +587,12 @@ const styles = StyleSheet.create({
     width: 39,
     height: 39,
     borderRadius: 14,
-    backgroundColor: "#EFF4FF",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarText: {
-    color: "#315EFB",
+    color: colors.primary,
     fontSize: 16,
     fontWeight: "800",
   },
@@ -599,11 +603,11 @@ const styles = StyleSheet.create({
   authorName: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#222222",
+    color: colors.foreground,
   },
   date: {
     fontSize: 11,
-    color: "#999999",
+    color: colors.gray400,
     marginTop: 3,
   },
   headerActions: {
@@ -613,14 +617,14 @@ const styles = StyleSheet.create({
     maxWidth: "48%",
   },
   categoryBadge: {
-    backgroundColor: "#F1F4FF",
+    backgroundColor: colors.gray100,
     borderRadius: 8,
     paddingHorizontal: 9,
     paddingVertical: 6,
     flexShrink: 1,
   },
   categoryText: {
-    color: "#315EFB",
+    color: colors.primary,
     fontSize: 10,
     fontWeight: "700",
   },
@@ -628,12 +632,12 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: "#FFF1F1",
+    backgroundColor: colors.dangerSoft,
     alignItems: "center",
     justifyContent: "center",
   },
   messageContent: {
-    color: "#333333",
+    color: colors.gray800,
     fontSize: 14,
     lineHeight: 23,
     marginTop: 17,
@@ -642,7 +646,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderTopWidth: 1,
-    borderTopColor: "#F1F1F1",
+    borderTopColor: colors.gray200,
     paddingTop: 13,
     marginTop: 16,
   },
@@ -654,22 +658,22 @@ const styles = StyleSheet.create({
     minHeight: 28,
   },
   actionText: {
-    color: "#777777",
+    color: colors.gray500,
     fontSize: 12,
   },
   reactedText: {
-    color: "#315EFB",
+    color: colors.primary,
     fontWeight: "700",
   },
   visibilityBadge: {
     marginLeft: "auto",
-    backgroundColor: "#F5F5F5",
+    backgroundColor: colors.gray100,
     paddingHorizontal: 9,
     paddingVertical: 5,
     borderRadius: 7,
   },
   visibilityText: {
-    color: "#777777",
+    color: colors.gray500,
     fontSize: 10,
     fontWeight: "600",
   },
@@ -682,7 +686,7 @@ const styles = StyleSheet.create({
     width: 76,
     height: 76,
     borderRadius: 25,
-    backgroundColor: "#EFF4FF",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 24,
@@ -690,19 +694,19 @@ const styles = StyleSheet.create({
   emptyHeading: {
     fontSize: 19,
     fontWeight: "800",
-    color: "#171717",
+    color: colors.foreground,
     textAlign: "center",
     marginTop: 20,
   },
   stateText: {
     fontSize: 13,
     lineHeight: 21,
-    color: "#777777",
+    color: colors.gray500,
     textAlign: "center",
     marginTop: 12,
   },
   comingSoon: {
-    color: "#AAAAAA",
+    color: colors.gray400,
     fontSize: 11,
     marginTop: 22,
   },
@@ -710,26 +714,26 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 7,
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
     paddingHorizontal: 18,
     paddingVertical: 12,
     borderRadius: 12,
     marginTop: 22,
   },
   emptyWriteText: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontSize: 13,
     fontWeight: "700",
   },
   retryButton: {
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
     paddingHorizontal: 24,
     paddingVertical: 11,
     borderRadius: 10,
     marginTop: 20,
   },
   retryText: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontSize: 13,
     fontWeight: "700",
   },
@@ -741,15 +745,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
     paddingHorizontal: 22,
     paddingVertical: 14,
     borderRadius: 30,
     elevation: 5,
   },
   floatingButtonText: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontSize: 13,
     fontWeight: "700",
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

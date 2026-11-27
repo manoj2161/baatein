@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useMemo, useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -22,8 +22,12 @@ import {
   deleteUnsentReply,
   UnsentReply,
 } from "../../services/unsentService";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 
 export default function UnsentRepliesScreen() {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const router = useRouter();
   const { unsentId } = useLocalSearchParams<{ unsentId: string }>();
 
@@ -143,7 +147,7 @@ export default function UnsentRepliesScreen() {
               style={styles.deleteButton}
               onPress={() => handleDeleteReply(item._id)}
             >
-              <Trash2 size={17} color="#D64545" />
+              <Trash2 size={17} color={colors.danger} />
             </Pressable>
           )}
         </View>
@@ -162,7 +166,7 @@ export default function UnsentRepliesScreen() {
       >
         <View style={styles.header}>
           <Pressable style={styles.backButton} onPress={() => router.back()}>
-            <ArrowLeft size={22} color="#222222" />
+            <ArrowLeft size={22} color={colors.foreground} />
           </Pressable>
 
           <View style={styles.headerTitleContainer}>
@@ -177,7 +181,7 @@ export default function UnsentRepliesScreen() {
 
         {loading ? (
           <View style={styles.stateContainer}>
-            <ActivityIndicator size="large" color="#315EFB" />
+            <ActivityIndicator size="large" color={colors.primary} />
             <Text style={styles.stateText}>Loading replies...</Text>
           </View>
         ) : error ? (
@@ -209,7 +213,7 @@ export default function UnsentRepliesScreen() {
             ListEmptyComponent={
               <View style={styles.emptyContainer}>
                 <View style={styles.emptyIcon}>
-                  <MessageCircle size={30} color="#315EFB" />
+                  <MessageCircle size={30} color={colors.primary} />
                 </View>
 
                 <Text style={styles.emptyTitle}>No replies yet</Text>
@@ -226,7 +230,7 @@ export default function UnsentRepliesScreen() {
           <TextInput
             style={styles.input}
             placeholder="Write an anonymous reply..."
-            placeholderTextColor="#999999"
+            placeholderTextColor={colors.gray400}
             value={content}
             onChangeText={setContent}
             multiline
@@ -245,9 +249,9 @@ export default function UnsentRepliesScreen() {
             disabled={!content.trim() || sending}
           >
             {sending ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
+              <ActivityIndicator color={colors.onPrimary} size="small" />
             ) : (
-              <Send size={19} color="#FFFFFF" />
+              <Send size={19} color={colors.onPrimary} />
             )}
           </Pressable>
         </View>
@@ -258,10 +262,10 @@ export default function UnsentRepliesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: colors.background,
   },
   keyboardContainer: {
     flex: 1,
@@ -272,15 +276,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 18,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderBottomWidth: 1,
-    borderBottomColor: "#EEEEEE",
+    borderBottomColor: colors.gray200,
   },
   backButton: {
     width: 39,
     height: 39,
     borderRadius: 12,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -291,11 +295,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#222222",
+    color: colors.foreground,
   },
   headerSubtitle: {
     fontSize: 11,
-    color: "#999999",
+    color: colors.gray400,
     marginTop: 3,
   },
   headerSpacer: {
@@ -314,12 +318,12 @@ const styles = StyleSheet.create({
     padding: 25,
   },
   replyCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderRadius: 15,
     padding: 15,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#EEEEEE",
+    borderColor: colors.gray200,
   },
   replyHeader: {
     flexDirection: "row",
@@ -329,14 +333,14 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: "#EFF4FF",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarText: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#315EFB",
+    color: colors.primary,
   },
   replyAuthorInfo: {
     flex: 1,
@@ -345,25 +349,25 @@ const styles = StyleSheet.create({
   replyAuthor: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#222222",
+    color: colors.foreground,
   },
   replyDate: {
     fontSize: 10,
-    color: "#999999",
+    color: colors.gray400,
     marginTop: 3,
   },
   deleteButton: {
     width: 34,
     height: 34,
     borderRadius: 10,
-    backgroundColor: "#FFF1F1",
+    backgroundColor: colors.dangerSoft,
     alignItems: "center",
     justifyContent: "center",
   },
   replyContent: {
     fontSize: 14,
     lineHeight: 22,
-    color: "#333333",
+    color: colors.gray800,
     marginTop: 13,
   },
   emptyContainer: {
@@ -374,7 +378,7 @@ const styles = StyleSheet.create({
     width: 68,
     height: 68,
     borderRadius: 23,
-    backgroundColor: "#EFF4FF",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 18,
@@ -382,12 +386,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#222222",
+    color: colors.foreground,
   },
   emptyDescription: {
     fontSize: 13,
     lineHeight: 21,
-    color: "#888888",
+    color: colors.gray500,
     textAlign: "center",
     marginTop: 9,
   },
@@ -399,19 +403,19 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: 13,
-    color: "#777777",
+    color: colors.gray500,
     textAlign: "center",
     marginTop: 12,
   },
   retryButton: {
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
     paddingHorizontal: 22,
     paddingVertical: 10,
     borderRadius: 10,
     marginTop: 18,
   },
   retryText: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontWeight: "700",
     fontSize: 13,
   },
@@ -422,26 +426,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingTop: 10,
     paddingBottom: 8,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderTopWidth: 1,
-    borderTopColor: "#EEEEEE",
+    borderTopColor: colors.gray200,
   },
   input: {
     flex: 1,
     minHeight: 48,
     maxHeight: 110,
-    backgroundColor: "#F5F5F5",
+    backgroundColor: colors.gray100,
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 14,
-    color: "#222222",
+    color: colors.foreground,
   },
   sendButton: {
     width: 45,
     height: 45,
     borderRadius: 14,
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -450,11 +454,16 @@ const styles = StyleSheet.create({
   },
   characterCount: {
     textAlign: "right",
-    color: "#AAAAAA",
+    color: colors.gray400,
     fontSize: 10,
     paddingHorizontal: 17,
     paddingTop: 5,
     paddingBottom: 8,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

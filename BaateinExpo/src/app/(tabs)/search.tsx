@@ -1,6 +1,10 @@
 import { View, Text, StyleSheet } from "react-native";
+import { useMemo } from "react";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 
 export default function SearchRoute() {
+  const styles = useStyles();
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Search Screen</Text>
@@ -9,20 +13,25 @@ export default function SearchRoute() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
   },
   title: {
     fontSize: 22,
     fontWeight: "700",
-    color: "#315EFB",
+    color: colors.primary,
   },
   subtitle: {
     marginTop: 8,
-    color: "#777777",
+    color: colors.gray500,
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

@@ -32,8 +32,16 @@ const Signup = () => {
     setLoading(true);
 
     try {
-      await signup(formData);
-      navigate("/", { replace: true });
+      await signup({
+        ...formData,
+        username: formData.username.trim().toLowerCase(),
+        email: formData.email.trim().toLowerCase(),
+      });
+
+      navigate("/verify-signup-otp", {
+        replace: true,
+        state: { email: formData.email.trim().toLowerCase() },
+      });
     } catch (err) {
       setError(err.response?.data?.message || "Unable to create your account.");
     } finally {
@@ -44,12 +52,10 @@ const Signup = () => {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <div className="w-full max-w-[420px] rounded-2xl border border-gray-200 bg-surface p-7 shadow-sm sm:p-10">
-        {/* Logo */}
         <Link to="/" className="mb-8 flex items-center justify-center gap-3">
           <ThemeLogo className="h-10 w-auto" alt="Baatein logo" />
         </Link>
 
-        {/* Heading */}
         <div className="mb-8 text-center">
           <h1 className="text-2xl font-bold text-gray-900">
             Create an account
@@ -60,14 +66,12 @@ const Signup = () => {
           </p>
         </div>
 
-        {/* Error */}
         {error && (
           <div className="mb-5 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">
             {error}
           </div>
         )}
 
-        {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label
@@ -148,11 +152,10 @@ const Signup = () => {
             disabled={loading}
             className="w-full rounded-xl bg-primary py-3.5 text-sm font-semibold text-on-primary transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading ? "Creating account..." : "Create account"}
+            {loading ? "Sending verification code..." : "Create account"}
           </button>
         </form>
 
-        {/* Footer */}
         <p className="mt-7 text-center text-sm text-gray-500">
           Already have an account?{" "}
           <Link

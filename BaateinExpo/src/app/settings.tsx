@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -19,12 +19,23 @@ import {
   ChevronRight,
   Mail,
   CircleHelp,
+  Sun,
+  Moon,
 } from "lucide-react-native";
 import { showCustomAlert } from "../components/custom-alert";
 
 import { useAuth } from "../context/AuthContext";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
+
+const THEME_OPTIONS = [
+  { value: "light" as const, label: "Light", Icon: Sun },
+  { value: "dark" as const, label: "Dark", Icon: Moon },
+];
 
 export default function SettingsScreen() {
+  const styles = useStyles();
+  const { colors, theme, setTheme } = useAppTheme();
   const router = useRouter();
   const { user, logout } = useAuth();
 
@@ -59,7 +70,7 @@ export default function SettingsScreen() {
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backButton}>
-          <ArrowLeft size={22} color="#222222" />
+          <ArrowLeft size={22} color={colors.foreground} />
         </Pressable>
 
         <Text style={styles.headerTitle}>Settings</Text>
@@ -95,39 +106,70 @@ export default function SettingsScreen() {
 
         <View style={styles.section}>
           <SettingItem
-            icon={<UserRound size={19} color="#315EFB" />}
+            icon={<UserRound size={19} color={colors.primary} />}
             title="Edit Profile"
             subtitle="Change your name, username, bio and photo"
             onPress={() => router.push("/edit-profile")}
           />
 
           <SettingItem
-            icon={<Mail size={19} color="#315EFB" />}
+            icon={<Mail size={19} color={colors.primary} />}
             title="Email Address"
             subtitle={user?.email || "Your registered email"}
             onPress={() => router.push("/change-email")}
           />
         </View>
 
+        <Text style={styles.sectionTitle}>APPEARANCE</Text>
+
+        <View style={styles.themeSection}>
+          {THEME_OPTIONS.map(({ value, label, Icon }) => {
+            const active = theme === value;
+
+            return (
+              <Pressable
+                key={value}
+                style={[styles.themeOption, active && styles.themeOptionActive]}
+                onPress={() => setTheme(value)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+              >
+                <Icon
+                  size={18}
+                  color={active ? colors.onPrimary : colors.gray700}
+                />
+                <Text
+                  style={[
+                    styles.themeOptionText,
+                    active && styles.themeOptionTextActive,
+                  ]}
+                >
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
         <Text style={styles.sectionTitle}>PREFERENCES</Text>
 
         <View style={styles.section}>
           <SettingItem
-            icon={<Bell size={19} color="#315EFB" />}
+            icon={<Bell size={19} color={colors.primary} />}
             title="Notifications"
             subtitle="Manage notification preferences"
             onPress={() => showComingSoon("Notifications")}
           />
 
           <SettingItem
-            icon={<Shield size={19} color="#315EFB" />}
+            icon={<Shield size={19} color={colors.primary} />}
             title="Privacy"
             subtitle="Manage your privacy preferences"
             onPress={() => router.push("/privacy")}
           />
 
           <SettingItem
-            icon={<LockKeyhole size={19} color="#315EFB" />}
+            icon={<LockKeyhole size={19} color={colors.primary} />}
             title="Blocked Users"
             subtitle="Manage accounts you have blocked"
             onPress={() => router.push("/blocked-users")}
@@ -138,7 +180,7 @@ export default function SettingsScreen() {
 
         <View style={styles.section}>
           <SettingItem
-            icon={<CircleHelp size={19} color="#315EFB" />}
+            icon={<CircleHelp size={19} color={colors.primary} />}
             title="Help and Support"
             subtitle="Get help with Baatein"
             onPress={() => showComingSoon("Help and Support")}
@@ -151,10 +193,10 @@ export default function SettingsScreen() {
           disabled={loggingOut}
         >
           {loggingOut ? (
-            <ActivityIndicator color="#E53935" />
+            <ActivityIndicator color={colors.danger} />
           ) : (
             <>
-              <LogOut size={19} color="#E53935" />
+              <LogOut size={19} color={colors.danger} />
               <Text style={styles.logoutText}>Log Out</Text>
             </>
           )}
@@ -177,6 +219,8 @@ function SettingItem({
   subtitle: string;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   return (
     <Pressable style={styles.settingItem} onPress={onPress}>
       <View style={styles.settingIcon}>{icon}</View>
@@ -188,24 +232,24 @@ function SettingItem({
         </Text>
       </View>
 
-      <ChevronRight size={19} color="#AAAAAA" />
+      <ChevronRight size={19} color={colors.gray400} />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: colors.background,
   },
   header: {
     height: 55,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     paddingHorizontal: 16,
     flexDirection: "row",
     alignItems: "center",
     borderBottomWidth: 1,
-    borderBottomColor: "#EEEEEE",
+    borderBottomColor: colors.gray200,
   },
   backButton: {
     width: 40,
@@ -217,7 +261,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 18,
     fontWeight: "800",
-    color: "#222222",
+    color: colors.foreground,
   },
   headerSpacer: {
     width: 40,
@@ -228,7 +272,7 @@ const styles = StyleSheet.create({
     paddingBottom: 35,
   },
   accountCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderRadius: 14,
     padding: 17,
     flexDirection: "row",
@@ -236,18 +280,18 @@ const styles = StyleSheet.create({
     gap: 14,
     marginBottom: 27,
     borderWidth: 1,
-    borderColor: "#EEEEEE",
+    borderColor: colors.gray200,
   },
   avatar: {
     width: 55,
     height: 55,
     borderRadius: 28,
-    backgroundColor: "#E8EDFF",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarText: {
-    color: "#315EFB",
+    color: colors.primary,
     fontSize: 23,
     fontWeight: "800",
   },
@@ -257,32 +301,32 @@ const styles = StyleSheet.create({
   accountName: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#222222",
+    color: colors.foreground,
   },
   accountUsername: {
     fontSize: 12,
-    color: "#777777",
+    color: colors.gray500,
     marginTop: 3,
   },
   accountEmail: {
     fontSize: 12,
-    color: "#999999",
+    color: colors.gray400,
     marginTop: 3,
   },
   sectionTitle: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#999999",
+    color: colors.gray400,
     letterSpacing: 1,
     marginBottom: 9,
     marginLeft: 3,
   },
   section: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderRadius: 13,
     marginBottom: 24,
     borderWidth: 1,
-    borderColor: "#EEEEEE",
+    borderColor: colors.gray200,
     overflow: "hidden",
   },
   settingItem: {
@@ -293,13 +337,13 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     gap: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#F2F2F2",
+    borderBottomColor: colors.gray200,
   },
   settingIcon: {
     width: 39,
     height: 39,
     borderRadius: 11,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -309,18 +353,47 @@ const styles = StyleSheet.create({
   settingTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#222222",
+    color: colors.foreground,
   },
   settingSubtitle: {
     fontSize: 11,
-    color: "#888888",
+    color: colors.gray500,
     marginTop: 4,
     lineHeight: 16,
+  },
+  themeSection: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 24,
+  },
+  themeOption: {
+    flex: 1,
+    height: 50,
+    borderRadius: 11,
+    borderWidth: 1,
+    borderColor: colors.gray200,
+    backgroundColor: colors.surface,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  themeOptionActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  themeOptionText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.gray700,
+  },
+  themeOptionTextActive: {
+    color: colors.onPrimary,
   },
   logoutButton: {
     height: 50,
     borderRadius: 11,
-    backgroundColor: "#FFF1F1",
+    backgroundColor: colors.dangerSoft,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -330,15 +403,20 @@ const styles = StyleSheet.create({
   logoutText: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#E53935",
+    color: colors.danger,
   },
   disabledButton: {
     opacity: 0.6,
   },
   version: {
     textAlign: "center",
-    color: "#AAAAAA",
+    color: colors.gray400,
     fontSize: 11,
     marginTop: 22,
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

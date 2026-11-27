@@ -28,7 +28,6 @@ const router = express.Router();
 
 // ---------------------------------------------
 // PUBLIC EMAIL VERIFICATION
-// Must be before authMiddleware.
 // ---------------------------------------------
 
 router.get("/settings/verify-email/:token", verifyEmailChange);
@@ -85,9 +84,23 @@ router.get("/", getUsers);
 // FOLLOWERS / FOLLOWING
 // ---------------------------------------------
 
-router.get("/:id/followers", getFollowList);
+router.get(
+  "/:id/followers",
+  (req, res, next) => {
+    req.followListType = "followers";
+    next();
+  },
+  getFollowList,
+);
 
-router.get("/:id/following", getFollowList);
+router.get(
+  "/:id/following",
+  (req, res, next) => {
+    req.followListType = "following";
+    next();
+  },
+  getFollowList,
+);
 
 // ---------------------------------------------
 // OTHER USER PROFILE

@@ -7,6 +7,9 @@ import {
   Dimensions,
 } from "react-native";
 import { Video, Heart, MessageCircle } from "lucide-react-native";
+import { useMemo } from "react";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 
 export interface ProfilePost {
   _id: string;
@@ -31,6 +34,7 @@ export default function ProfilePostGrid({
   posts,
   onPostPress,
 }: ProfilePostGridProps) {
+  const styles = useStyles();
   if (posts.length === 0) {
     return (
       <View style={styles.emptyContainer}>
@@ -85,7 +89,7 @@ export default function ProfilePostGrid({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -94,7 +98,7 @@ const styles = StyleSheet.create({
   postItem: {
     width: ITEM_SIZE,
     height: ITEM_SIZE,
-    backgroundColor: "#F1F1F1",
+    backgroundColor: colors.gray100,
     position: "relative",
     overflow: "hidden",
   },
@@ -106,10 +110,10 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#EEEEEE",
+    backgroundColor: colors.gray200,
   },
   noMediaText: {
-    color: "#888888",
+    color: colors.gray500,
     fontSize: 11,
   },
   videoIcon: {
@@ -148,11 +152,16 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#444444",
+    color: colors.gray700,
   },
   emptySubtitle: {
     fontSize: 12,
-    color: "#999999",
+    color: colors.gray400,
     marginTop: 6,
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useMemo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -25,6 +31,7 @@ import {
   Video,
 } from "lucide-react-native";
 import { showCustomAlert } from "../../components/custom-alert";
+import { getTabBarStyle } from "../../components/app-tabs";
 
 import { useAuth } from "../../context/AuthContext";
 import {
@@ -39,6 +46,8 @@ import {
   deleteConversation,
   searchUsers,
 } from "../../services/messageService";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 
 type AnyObject = Record<string, any>;
 
@@ -82,7 +91,17 @@ const formatTime = (dateValue: any) => {
 };
 
 export default function MessagesScreen() {
-  const { userId: targetUserId, username: targetUsername, profilePicture: targetProfilePicture } = useLocalSearchParams<{ userId?: string; username?: string; profilePicture?: string }>();
+  const styles = useStyles();
+  const { colors } = useAppTheme();
+  const {
+    userId: targetUserId,
+    username: targetUsername,
+    profilePicture: targetProfilePicture,
+  } = useLocalSearchParams<{
+    userId?: string;
+    username?: string;
+    profilePicture?: string;
+  }>();
   const openedTargetRef = useRef("");
   const { user, socket, onlineUsers, unreadCounts } = useAuth();
   const navigation = useNavigation();
@@ -115,9 +134,11 @@ export default function MessagesScreen() {
   useEffect(() => {
     navigation.setOptions({
       headerShown: false,
-      tabBarStyle: selectedConversation ? { display: "none" } : undefined,
+      tabBarStyle: selectedConversation
+        ? { display: "none" }
+        : getTabBarStyle(colors),
     });
-  }, [navigation, selectedConversation]);
+  }, [navigation, selectedConversation, colors]);
 
   const activeConversations = showArchived
     ? archivedConversations
@@ -570,7 +591,7 @@ export default function MessagesScreen() {
             onPress={() => handleArchive(item)}
             style={styles.smallAction}
           >
-            <Archive size={17} color="#777777" />
+            <Archive size={17} color={colors.gray500} />
           </Pressable>
         </View>
       </Pressable>
@@ -673,7 +694,7 @@ export default function MessagesScreen() {
         >
           <View style={styles.chatHeader}>
             <Pressable onPress={closeConversation} style={styles.backButton}>
-              <ArrowLeft size={23} color="#222222" />
+              <ArrowLeft size={23} color={colors.foreground} />
             </Pressable>
 
             {getProfilePicture(selectedUser) ? (
@@ -700,13 +721,13 @@ export default function MessagesScreen() {
               onPress={() => handleDeleteConversation(selectedConversation)}
               style={styles.headerAction}
             >
-              <MoreVertical size={22} color="#555555" />
+              <MoreVertical size={22} color={colors.gray600} />
             </Pressable>
           </View>
 
           {messagesLoading ? (
             <View style={styles.center}>
-              <ActivityIndicator size="large" color="#315efb" />
+              <ActivityIndicator size="large" color={colors.primary} />
             </View>
           ) : (
             <FlatList
@@ -731,13 +752,13 @@ export default function MessagesScreen() {
               style={styles.attachButton}
               disabled={sending}
             >
-              <ImagePlus size={23} color="#555555" />
+              <ImagePlus size={23} color={colors.gray600} />
             </Pressable>
 
             <TextInput
               style={styles.messageInput}
               placeholder="Write a message..."
-              placeholderTextColor="#999999"
+              placeholderTextColor={colors.gray400}
               value={messageText}
               onChangeText={setMessageText}
               multiline
@@ -757,9 +778,9 @@ export default function MessagesScreen() {
               ]}
             >
               {sending ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
+                <ActivityIndicator color={colors.onPrimary} size="small" />
               ) : (
-                <Send size={19} color="#FFFFFF" />
+                <Send size={19} color={colors.onPrimary} />
               )}
             </Pressable>
           </View>
@@ -784,17 +805,17 @@ export default function MessagesScreen() {
           }}
           style={styles.searchButton}
         >
-          <Search size={21} color="#315efb" />
+          <Search size={21} color={colors.primary} />
         </Pressable>
       </View>
 
       {showSearch && (
         <View style={styles.searchContainer}>
-          <Search size={19} color="#888888" />
+          <Search size={19} color={colors.gray500} />
           <TextInput
             style={styles.searchInput}
             placeholder="Search people..."
-            placeholderTextColor="#999999"
+            placeholderTextColor={colors.gray400}
             value={searchQuery}
             onChangeText={setSearchQuery}
             autoFocus
@@ -805,7 +826,7 @@ export default function MessagesScreen() {
       {showSearch && searchQuery.trim().length > 0 ? (
         searching ? (
           <View style={styles.center}>
-            <ActivityIndicator color="#315efb" />
+            <ActivityIndicator color={colors.primary} />
           </View>
         ) : (
           <FlatList
@@ -842,7 +863,10 @@ export default function MessagesScreen() {
               onPress={() => setShowArchived(true)}
               style={[styles.filterButton, showArchived && styles.activeFilter]}
             >
-              <Archive size={15} color={showArchived ? "#FFFFFF" : "#666666"} />
+              <Archive
+                size={15}
+                color={showArchived ? colors.onPrimary : colors.gray600}
+              />
               <Text
                 style={[
                   styles.filterText,
@@ -856,7 +880,7 @@ export default function MessagesScreen() {
 
           {loading ? (
             <View style={styles.center}>
-              <ActivityIndicator size="large" color="#315efb" />
+              <ActivityIndicator size="large" color={colors.primary} />
             </View>
           ) : (
             <FlatList
@@ -888,363 +912,369 @@ export default function MessagesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  pageHeader: {
-    paddingHorizontal: 20,
-    paddingTop: 15,
-    paddingBottom: 18,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#FFFFFF",
-  },
-  pageTitle: {
-    fontSize: 26,
-    fontWeight: "800",
-    color: "#222222",
-  },
-  pageSubtitle: {
-    color: "#888888",
-    fontSize: 13,
-    marginTop: 3,
-  },
-  searchButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#EFF3FF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  searchContainer: {
-    marginHorizontal: 18,
-    marginBottom: 12,
-    height: 46,
-    borderRadius: 12,
-    backgroundColor: "#F4F5F7",
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 13,
-  },
-  searchInput: {
-    flex: 1,
-    marginLeft: 9,
-    color: "#222222",
-    fontSize: 15,
-  },
-  filterRow: {
-    flexDirection: "row",
-    paddingHorizontal: 18,
-    paddingBottom: 12,
-    gap: 9,
-  },
-  filterButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 17,
-    paddingVertical: 9,
-    borderRadius: 20,
-    backgroundColor: "#F1F2F5",
-  },
-  activeFilter: {
-    backgroundColor: "#315efb",
-  },
-  filterText: {
-    color: "#666666",
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  activeFilterText: {
-    color: "#FFFFFF",
-  },
-  conversationItem: {
-    minHeight: 76,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F1F1F1",
-    backgroundColor: "#FFFFFF",
-  },
-  avatarContainer: {
-    position: "relative",
-  },
-  avatar: {
-    width: 49,
-    height: 49,
-    borderRadius: 25,
-    backgroundColor: "#EEEEEE",
-  },
-  avatarPlaceholder: {
-    width: 49,
-    height: 49,
-    borderRadius: 25,
-    backgroundColor: "#E8EDFF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarLetter: {
-    color: "#315efb",
-    fontSize: 19,
-    fontWeight: "700",
-  },
-  onlineDot: {
-    position: "absolute",
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: "#22C55E",
-    borderWidth: 2,
-    borderColor: "#FFFFFF",
-    right: 0,
-    bottom: 1,
-  },
-  conversationDetails: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  username: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#222222",
-  },
-  lastMessage: {
-    fontSize: 13,
-    color: "#888888",
-    marginTop: 5,
-  },
-  conversationMeta: {
-    alignItems: "flex-end",
-    justifyContent: "center",
-    gap: 7,
-  },
-  timeText: {
-    fontSize: 10,
-    color: "#999999",
-  },
-  unreadBadge: {
-    minWidth: 19,
-    height: 19,
-    borderRadius: 10,
-    backgroundColor: "#315efb",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 5,
-  },
-  unreadText: {
-    color: "#FFFFFF",
-    fontSize: 10,
-    fontWeight: "700",
-  },
-  smallAction: {
-    padding: 3,
-  },
-  messageAction: {
-    color: "#315efb",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  emptyList: {
-    flexGrow: 1,
-  },
-  emptyContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 30,
-    paddingTop: 90,
-  },
-  emptyTitle: {
-    color: "#333333",
-    fontSize: 17,
-    fontWeight: "700",
-  },
-  emptyText: {
-    color: "#999999",
-    fontSize: 13,
-    textAlign: "center",
-    marginTop: 8,
-  },
-  center: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#FFFFFF",
-  },
-  chatContainer: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  chatHeader: {
-    minHeight: 66,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderBottomWidth: 1,
-    borderBottomColor: "#EEEEEE",
-    backgroundColor: "#FFFFFF",
-  },
-  backButton: {
-    padding: 7,
-    marginRight: 5,
-  },
-  chatAvatar: {
-    width: 39,
-    height: 39,
-    borderRadius: 20,
-  },
-  chatAvatarPlaceholder: {
-    width: 39,
-    height: 39,
-    borderRadius: 20,
-    backgroundColor: "#E8EDFF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  chatUserDetails: {
-    flex: 1,
-    marginLeft: 10,
-  },
-  chatUsername: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#222222",
-  },
-  statusText: {
-    fontSize: 11,
-    color: "#22A45A",
-    marginTop: 3,
-  },
-  headerAction: {
-    padding: 8,
-  },
-  messagesList: {
-    padding: 15,
-    flexGrow: 1,
-    justifyContent: "flex-end",
-    backgroundColor: "#FFFFFF",
-  },
-  messageRow: {
-    flexDirection: "row",
-    marginVertical: 5,
-  },
-  myMessageRow: {
-    justifyContent: "flex-end",
-  },
-  theirMessageRow: {
-    justifyContent: "flex-start",
-  },
-  messageBubble: {
-    maxWidth: "82%",
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-  },
-  myBubble: {
-    backgroundColor: "#315efb",
-    borderBottomRightRadius: 4,
-  },
-  theirBubble: {
-    backgroundColor: "#F0F1F4",
-    borderBottomLeftRadius: 4,
-  },
-  messageText: {
-    color: "#222222",
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  myMessageText: {
-    color: "#FFFFFF",
-  },
-  messageFooter: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    alignItems: "center",
-    marginTop: 5,
-    gap: 7,
-  },
-  messageTime: {
-    fontSize: 9,
-    color: "#999999",
-  },
-  myMessageTime: {
-    color: "#DCE4FF",
-  },
-  readReceipt: {
-    fontSize: 9,
-    color: "#DCE4FF",
-  },
-  messageImage: {
-    width: 210,
-    height: 190,
-    borderRadius: 10,
-    marginBottom: 5,
-  },
-  videoPlaceholder: {
-    width: 210,
-    height: 135,
-    borderRadius: 10,
-    backgroundColor: "#333333",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 5,
-  },
-  videoText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    marginTop: 7,
-  },
-  emptyMessages: {
-    textAlign: "center",
-    color: "#999999",
-    fontSize: 13,
-    marginVertical: 25,
-  },
-  composer: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 10,
-    paddingVertical: 9,
-    paddingBottom: 12,
-    borderTopWidth: 1,
-    borderTopColor: "#EEEEEE",
-    backgroundColor: "#FFFFFF",
-    gap: 8,
-  },
-  attachButton: {
-    width: 38,
-    height: 42,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  messageInput: {
-    flex: 1,
-    maxHeight: 110,
-    minHeight: 42,
-    backgroundColor: "#F2F3F6",
-    borderRadius: 22,
-    paddingHorizontal: 15,
-    paddingTop: 11,
-    paddingBottom: 9,
-    color: "#222222",
-    fontSize: 14,
-  },
-  sendButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#315efb",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  sendButtonDisabled: {
-    opacity: 0.45,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.surface,
+    },
+    pageHeader: {
+      paddingHorizontal: 20,
+      paddingTop: 15,
+      paddingBottom: 18,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      backgroundColor: colors.surface,
+    },
+    pageTitle: {
+      fontSize: 26,
+      fontWeight: "800",
+      color: colors.foreground,
+    },
+    pageSubtitle: {
+      color: colors.gray500,
+      fontSize: 13,
+      marginTop: 3,
+    },
+    searchButton: {
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      backgroundColor: colors.gray100,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    searchContainer: {
+      marginHorizontal: 18,
+      marginBottom: 12,
+      height: 46,
+      borderRadius: 12,
+      backgroundColor: colors.gray100,
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 13,
+    },
+    searchInput: {
+      flex: 1,
+      marginLeft: 9,
+      color: colors.foreground,
+      fontSize: 15,
+    },
+    filterRow: {
+      flexDirection: "row",
+      paddingHorizontal: 18,
+      paddingBottom: 12,
+      gap: 9,
+    },
+    filterButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingHorizontal: 17,
+      paddingVertical: 9,
+      borderRadius: 20,
+      backgroundColor: colors.gray100,
+    },
+    activeFilter: {
+      backgroundColor: colors.primary,
+    },
+    filterText: {
+      color: colors.gray600,
+      fontSize: 13,
+      fontWeight: "600",
+    },
+    activeFilterText: {
+      color: colors.onPrimary,
+    },
+    conversationItem: {
+      minHeight: 76,
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 18,
+      paddingVertical: 11,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.gray200,
+      backgroundColor: colors.surface,
+    },
+    avatarContainer: {
+      position: "relative",
+    },
+    avatar: {
+      width: 49,
+      height: 49,
+      borderRadius: 25,
+      backgroundColor: colors.gray200,
+    },
+    avatarPlaceholder: {
+      width: 49,
+      height: 49,
+      borderRadius: 25,
+      backgroundColor: colors.gray100,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    avatarLetter: {
+      color: colors.primary,
+      fontSize: 19,
+      fontWeight: "700",
+    },
+    onlineDot: {
+      position: "absolute",
+      width: 12,
+      height: 12,
+      borderRadius: 6,
+      backgroundColor: "#22C55E",
+      borderWidth: 2,
+      borderColor: colors.surface,
+      right: 0,
+      bottom: 1,
+    },
+    conversationDetails: {
+      flex: 1,
+      marginLeft: 12,
+    },
+    username: {
+      fontSize: 15,
+      fontWeight: "700",
+      color: colors.foreground,
+    },
+    lastMessage: {
+      fontSize: 13,
+      color: colors.gray500,
+      marginTop: 5,
+    },
+    conversationMeta: {
+      alignItems: "flex-end",
+      justifyContent: "center",
+      gap: 7,
+    },
+    timeText: {
+      fontSize: 10,
+      color: colors.gray400,
+    },
+    unreadBadge: {
+      minWidth: 19,
+      height: 19,
+      borderRadius: 10,
+      backgroundColor: colors.primary,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 5,
+    },
+    unreadText: {
+      color: colors.onPrimary,
+      fontSize: 10,
+      fontWeight: "700",
+    },
+    smallAction: {
+      padding: 3,
+    },
+    messageAction: {
+      color: colors.primary,
+      fontSize: 12,
+      fontWeight: "700",
+    },
+    emptyList: {
+      flexGrow: 1,
+    },
+    emptyContainer: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 30,
+      paddingTop: 90,
+    },
+    emptyTitle: {
+      color: colors.gray800,
+      fontSize: 17,
+      fontWeight: "700",
+    },
+    emptyText: {
+      color: colors.gray400,
+      fontSize: 13,
+      textAlign: "center",
+      marginTop: 8,
+    },
+    center: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surface,
+    },
+    chatContainer: {
+      flex: 1,
+      backgroundColor: colors.surface,
+    },
+    chatHeader: {
+      minHeight: 66,
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 12,
+      paddingVertical: 5,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.gray200,
+      backgroundColor: colors.surface,
+    },
+    backButton: {
+      padding: 7,
+      marginRight: 5,
+    },
+    chatAvatar: {
+      width: 39,
+      height: 39,
+      borderRadius: 20,
+    },
+    chatAvatarPlaceholder: {
+      width: 39,
+      height: 39,
+      borderRadius: 20,
+      backgroundColor: colors.gray100,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    chatUserDetails: {
+      flex: 1,
+      marginLeft: 10,
+    },
+    chatUsername: {
+      fontSize: 15,
+      fontWeight: "700",
+      color: colors.foreground,
+    },
+    statusText: {
+      fontSize: 11,
+      color: colors.success,
+      marginTop: 3,
+    },
+    headerAction: {
+      padding: 8,
+    },
+    messagesList: {
+      padding: 15,
+      flexGrow: 1,
+      justifyContent: "flex-end",
+      backgroundColor: colors.surface,
+    },
+    messageRow: {
+      flexDirection: "row",
+      marginVertical: 5,
+    },
+    myMessageRow: {
+      justifyContent: "flex-end",
+    },
+    theirMessageRow: {
+      justifyContent: "flex-start",
+    },
+    messageBubble: {
+      maxWidth: "82%",
+      borderRadius: 16,
+      paddingHorizontal: 12,
+      paddingVertical: 9,
+    },
+    myBubble: {
+      backgroundColor: colors.primary,
+      borderBottomRightRadius: 4,
+    },
+    theirBubble: {
+      backgroundColor: colors.gray100,
+      borderBottomLeftRadius: 4,
+    },
+    messageText: {
+      color: colors.foreground,
+      fontSize: 14,
+      lineHeight: 20,
+    },
+    myMessageText: {
+      color: colors.onPrimary,
+    },
+    messageFooter: {
+      flexDirection: "row",
+      justifyContent: "flex-end",
+      alignItems: "center",
+      marginTop: 5,
+      gap: 7,
+    },
+    messageTime: {
+      fontSize: 9,
+      color: colors.gray400,
+    },
+    myMessageTime: {
+      color: colors.gray300,
+    },
+    readReceipt: {
+      fontSize: 9,
+      color: colors.gray300,
+    },
+    messageImage: {
+      width: 210,
+      height: 190,
+      borderRadius: 10,
+      marginBottom: 5,
+    },
+    videoPlaceholder: {
+      width: 210,
+      height: 135,
+      borderRadius: 10,
+      backgroundColor: "#333333",
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 5,
+    },
+    videoText: {
+      color: "#FFFFFF",
+      fontSize: 12,
+      marginTop: 7,
+    },
+    emptyMessages: {
+      textAlign: "center",
+      color: colors.gray400,
+      fontSize: 13,
+      marginVertical: 25,
+    },
+    composer: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 10,
+      paddingVertical: 9,
+      paddingBottom: 12,
+      borderTopWidth: 1,
+      borderTopColor: colors.gray200,
+      backgroundColor: colors.surface,
+      gap: 8,
+    },
+    attachButton: {
+      width: 38,
+      height: 42,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    messageInput: {
+      flex: 1,
+      maxHeight: 110,
+      minHeight: 42,
+      backgroundColor: colors.gray100,
+      borderRadius: 22,
+      paddingHorizontal: 15,
+      paddingTop: 11,
+      paddingBottom: 9,
+      color: colors.foreground,
+      fontSize: 14,
+    },
+    sendButton: {
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      backgroundColor: colors.primary,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    sendButtonDisabled: {
+      opacity: 0.45,
+    },
+  });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

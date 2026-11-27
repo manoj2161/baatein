@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useMemo, useCallback, useState } from "react";
 import {
   View,
   Text,
@@ -36,6 +36,8 @@ import {
 import { createConversation } from "../../services/messageService";
 import api from "../../services/api";
 import { showCustomAlert } from "../../components/custom-alert";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 
 interface PublicUser {
   _id: string;
@@ -112,6 +114,8 @@ function getMediaDetails(post: ProfilePost) {
 }
 
 export default function PublicProfileScreen() {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const router = useRouter();
   const { userId } = useLocalSearchParams<{ userId: string }>();
   const { user } = useAuth();
@@ -303,7 +307,7 @@ export default function PublicProfileScreen() {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#315EFB" />
+          <ActivityIndicator size="large" color={colors.primary} />
           <Text style={styles.loadingText}>Loading profile...</Text>
         </View>
       </SafeAreaView>
@@ -315,7 +319,7 @@ export default function PublicProfileScreen() {
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backButton}>
-            <ArrowLeft size={23} color="#222222" />
+            <ArrowLeft size={23} color={colors.foreground} />
           </Pressable>
 
           <Text style={styles.headerTitle}>Profile</Text>
@@ -336,7 +340,7 @@ export default function PublicProfileScreen() {
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backButton}>
-          <ArrowLeft size={23} color="#222222" />
+          <ArrowLeft size={23} color={colors.foreground} />
         </Pressable>
 
         <Text style={styles.headerTitle}>
@@ -345,11 +349,11 @@ export default function PublicProfileScreen() {
 
         {!isOwnProfile ? (
           <Pressable onPress={() => setShowMenu(true)} style={styles.shareButton}>
-            <MoreVertical size={22} color="#222222" />
+            <MoreVertical size={22} color={colors.foreground} />
           </Pressable>
         ) : (
           <Pressable onPress={handleShareProfile} style={styles.shareButton}>
-            <Share2 size={19} color="#315EFB" />
+            <Share2 size={19} color={colors.primary} />
           </Pressable>
         )}
       </View>
@@ -360,7 +364,7 @@ export default function PublicProfileScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            colors={["#315EFB"]}
+            colors={[colors.primary]}
           />
         }
         contentContainerStyle={styles.scrollContent}
@@ -376,7 +380,7 @@ export default function PublicProfileScreen() {
             />
           ) : (
             <View style={styles.avatarPlaceholder}>
-              <UserRound size={40} color="#315EFB" />
+              <UserRound size={40} color={colors.primary} />
             </View>
           )}
 
@@ -427,7 +431,7 @@ export default function PublicProfileScreen() {
               {followLoading ? (
                 <ActivityIndicator
                   size="small"
-                  color={isFollowing ? "#333333" : "#FFFFFF"}
+                  color={isFollowing ? colors.gray800 : colors.onPrimary}
                 />
               ) : (
                 <Text
@@ -444,7 +448,7 @@ export default function PublicProfileScreen() {
         )}
 
         <View style={styles.postsHeader}>
-          <Grid3X3 size={19} color="#315EFB" />
+          <Grid3X3 size={19} color={colors.primary} />
           <Text style={styles.postsTitle}>Posts</Text>
         </View>
 
@@ -523,15 +527,15 @@ export default function PublicProfileScreen() {
             <View style={styles.modalHandle} />
             <Text style={styles.menuTitle}>@{profile.username}</Text>
             <Pressable style={styles.menuItem} onPress={handleMessage}>
-              <MessageCircle size={20} color="#222222" />
+              <MessageCircle size={20} color={colors.foreground} />
               <Text style={styles.menuItemText}>Message</Text>
             </Pressable>
             <Pressable style={styles.menuItem} onPress={() => { setShowMenu(false); handleShareProfile(); }}>
-              <Share2 size={20} color="#222222" />
+              <Share2 size={20} color={colors.foreground} />
               <Text style={styles.menuItemText}>Share Profile</Text>
             </Pressable>
             <Pressable style={styles.menuItem} onPress={handleBlock}>
-              <ShieldBan size={20} color="#E04444" />
+              <ShieldBan size={20} color={colors.danger} />
               <Text style={[styles.menuItemText, styles.dangerText]}>Block</Text>
             </Pressable>
             <Pressable style={styles.menuCancel} onPress={() => setShowMenu(false)}>
@@ -547,18 +551,18 @@ export default function PublicProfileScreen() {
             <View style={styles.followListHeader}>
               <Text style={styles.followListTitle}>{followListType === "followers" ? "Followers" : "Following"}</Text>
               <Pressable onPress={() => setFollowListType(null)} style={styles.closeButton}>
-                <X size={22} color="#222222" />
+                <X size={22} color={colors.foreground} />
               </Pressable>
             </View>
             {followListLoading ? (
-              <View style={styles.listLoading}><ActivityIndicator color="#315EFB" size="large" /></View>
+              <View style={styles.listLoading}><ActivityIndicator color={colors.primary} size="large" /></View>
             ) : followList.length === 0 ? (
               <View style={styles.listLoading}><Text style={styles.emptyDescription}>No {followListType} to show.</Text></View>
             ) : (
               <ScrollView showsVerticalScrollIndicator={false}>
                 {followList.map((person) => (
                   <Pressable key={person._id} style={styles.followListUser} onPress={() => { setFollowListType(null); router.push({ pathname: "/user/[userId]", params: { userId: person._id } }); }}>
-                    {person.profilePicture ? <Image source={{ uri: person.profilePicture }} style={styles.listAvatar} /> : <View style={styles.listAvatarPlaceholder}><UserRound size={21} color="#777777" /></View>}
+                    {person.profilePicture ? <Image source={{ uri: person.profilePicture }} style={styles.listAvatar} /> : <View style={styles.listAvatarPlaceholder}><UserRound size={21} color={colors.gray500} /></View>}
                     <View style={styles.listUserInfo}>
                       <Text style={styles.listFullName} numberOfLines={1}>{person.fullName || person.username}</Text>
                       <Text style={styles.listUsername} numberOfLines={1}>@{person.username}</Text>
@@ -574,10 +578,10 @@ export default function PublicProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
   },
   header: {
     height: 55,
@@ -585,7 +589,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderBottomWidth: 1,
-    borderBottomColor: "#EEEEEE",
+    borderBottomColor: colors.gray200,
   },
   backButton: {
     width: 40,
@@ -596,7 +600,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 17,
     fontWeight: "800",
-    color: "#222222",
+    color: colors.foreground,
     marginLeft: 8,
   },
   headerSpacer: {
@@ -622,13 +626,13 @@ const styles = StyleSheet.create({
     width: 105,
     height: 105,
     borderRadius: 53,
-    backgroundColor: "#EEEEEE",
+    backgroundColor: colors.gray200,
   },
   avatarPlaceholder: {
     width: 105,
     height: 105,
     borderRadius: 53,
-    backgroundColor: "#E8EDFF",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -638,11 +642,11 @@ const styles = StyleSheet.create({
   fullName: {
     fontSize: 19,
     fontWeight: "800",
-    color: "#222222",
+    color: colors.foreground,
   },
   username: {
     fontSize: 13,
-    color: "#888888",
+    color: colors.gray500,
     marginTop: 3,
   },
   statsRow: {
@@ -656,18 +660,18 @@ const styles = StyleSheet.create({
   statNumber: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#222222",
+    color: colors.foreground,
   },
   statLabel: {
     fontSize: 11,
-    color: "#777777",
+    color: colors.gray500,
     marginTop: 3,
   },
   bio: {
     marginHorizontal: 18,
     marginTop: 19,
     fontSize: 13,
-    color: "#444444",
+    color: colors.gray700,
     lineHeight: 20,
   },
   statusBox: {
@@ -677,11 +681,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 15,
-    backgroundColor: "#F1F4FF",
+    backgroundColor: colors.gray100,
   },
   statusText: {
     fontSize: 12,
-    color: "#315EFB",
+    color: colors.primary,
   },
   actionRow: {
     flexDirection: "row",
@@ -692,20 +696,20 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 42,
     borderRadius: 9,
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   followingButton: {
-    backgroundColor: "#F0F0F0",
+    backgroundColor: colors.gray100,
   },
   followButtonText: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontSize: 13,
     fontWeight: "700",
   },
   followingButtonText: {
-    color: "#333333",
+    color: colors.gray800,
   },
   postsHeader: {
     flexDirection: "row",
@@ -716,12 +720,12 @@ const styles = StyleSheet.create({
     marginTop: 22,
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    borderColor: "#EEEEEE",
+    borderColor: colors.gray200,
   },
   postsTitle: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#222222",
+    color: colors.foreground,
   },
   postsGrid: {
     flexDirection: "row",
@@ -732,7 +736,7 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     padding: 1,
     position: "relative",
-    backgroundColor: "#F0F0F0",
+    backgroundColor: colors.gray100,
   },
   postImage: {
     width: "100%",
@@ -740,13 +744,13 @@ const styles = StyleSheet.create({
   },
   textPost: {
     flex: 1,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: colors.gray100,
     justifyContent: "center",
     padding: 9,
   },
   textPostContent: {
     fontSize: 11,
-    color: "#333333",
+    color: colors.gray800,
     lineHeight: 16,
   },
   videoBadge: {
@@ -791,11 +795,11 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#222222",
+    color: colors.foreground,
   },
   emptyDescription: {
     textAlign: "center",
-    color: "#888888",
+    color: colors.gray500,
     fontSize: 12,
     lineHeight: 18,
     marginTop: 7,
@@ -806,7 +810,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   menuSheet: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     paddingHorizontal: 20,
@@ -818,11 +822,11 @@ const styles = StyleSheet.create({
     width: 38,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#D5D5D5",
+    backgroundColor: colors.gray300,
     marginBottom: 16,
   },
   menuTitle: {
-    color: "#777777",
+    color: colors.gray500,
     fontSize: 12,
     fontWeight: "600",
     paddingBottom: 10,
@@ -833,22 +837,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F1F1",
+    borderBottomColor: colors.gray200,
   },
-  menuItemText: { color: "#222222", fontSize: 15, fontWeight: "600" },
-  dangerText: { color: "#E04444" },
+  menuItemText: { color: colors.foreground, fontSize: 15, fontWeight: "600" },
+  dangerText: { color: colors.danger },
   menuCancel: {
     marginTop: 14,
     height: 46,
     borderRadius: 10,
-    backgroundColor: "#F2F2F2",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
   },
-  menuCancelText: { color: "#222222", fontWeight: "700", fontSize: 14 },
+  menuCancelText: { color: colors.foreground, fontWeight: "700", fontSize: 14 },
   followListSheet: {
     height: "72%",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     paddingHorizontal: 18,
@@ -861,18 +865,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     borderBottomWidth: 1,
-    borderBottomColor: "#EEEEEE",
+    borderBottomColor: colors.gray200,
     marginBottom: 8,
   },
-  followListTitle: { color: "#222222", fontSize: 17, fontWeight: "800" },
+  followListTitle: { color: colors.foreground, fontSize: 17, fontWeight: "800" },
   closeButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   listLoading: { flex: 1, minHeight: 150, alignItems: "center", justifyContent: "center" },
-  followListUser: { minHeight: 66, flexDirection: "row", alignItems: "center", gap: 12, borderBottomWidth: 1, borderBottomColor: "#F2F2F2" },
-  listAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#EEEEEE" },
-  listAvatarPlaceholder: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#F1F1F1", alignItems: "center", justifyContent: "center" },
+  followListUser: { minHeight: 66, flexDirection: "row", alignItems: "center", gap: 12, borderBottomWidth: 1, borderBottomColor: colors.gray200 },
+  listAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.gray200 },
+  listAvatarPlaceholder: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.gray100, alignItems: "center", justifyContent: "center" },
   listUserInfo: { flex: 1, gap: 3 },
-  listFullName: { color: "#222222", fontSize: 13, fontWeight: "700" },
-  listUsername: { color: "#888888", fontSize: 12 },
+  listFullName: { color: colors.foreground, fontSize: 13, fontWeight: "700" },
+  listUsername: { color: colors.gray500, fontSize: 12 },
   center: {
     flex: 1,
     alignItems: "center",
@@ -880,13 +884,18 @@ const styles = StyleSheet.create({
     padding: 25,
   },
   loadingText: {
-    color: "#888888",
+    color: colors.gray500,
     fontSize: 13,
     marginTop: 10,
   },
   errorText: {
-    color: "#E04444",
+    color: colors.danger,
     fontSize: 14,
     textAlign: "center",
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

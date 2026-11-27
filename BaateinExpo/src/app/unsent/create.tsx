@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -21,6 +21,8 @@ import {
   UnsentCategory,
   UnsentVisibility,
 } from "../../services/unsentService";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 
 const categories: UnsentCategory[] = [
   "To Someone",
@@ -34,6 +36,8 @@ const categories: UnsentCategory[] = [
 ];
 
 export default function CreateUnsentScreen() {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const router = useRouter();
 
   const [content, setContent] = useState("");
@@ -113,7 +117,7 @@ export default function CreateUnsentScreen() {
       >
         <View style={styles.header}>
           <Pressable style={styles.backButton} onPress={() => router.back()}>
-            <ArrowLeft size={22} color="#222222" />
+            <ArrowLeft size={22} color={colors.foreground} />
           </Pressable>
 
           <Text style={styles.headerTitle}>Write an Unsent</Text>
@@ -137,7 +141,7 @@ export default function CreateUnsentScreen() {
             <TextInput
               style={styles.textInput}
               placeholder="Start writing your unsent words..."
-              placeholderTextColor="#AAAAAA"
+              placeholderTextColor={colors.gray400}
               multiline
               textAlignVertical="top"
               maxLength={5000}
@@ -194,7 +198,7 @@ export default function CreateUnsentScreen() {
                   ]}
                 >
                   <View style={styles.visibilityIcon}>
-                    <Icon size={20} color={selected ? "#315EFB" : "#777777"} />
+                    <Icon size={20} color={selected ? colors.primary : colors.gray500} />
                   </View>
 
                   <View style={styles.visibilityInfo}>
@@ -216,7 +220,7 @@ export default function CreateUnsentScreen() {
           </View>
 
           <View style={styles.privacyNote}>
-            <Lock size={15} color="#777777" />
+            <Lock size={15} color={colors.gray500} />
             <Text style={styles.privacyText}>
               Anonymous messages hide your identity from everyone, including
               other users reading replies.
@@ -232,10 +236,10 @@ export default function CreateUnsentScreen() {
             disabled={loading || !content.trim()}
           >
             {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={colors.onPrimary} />
             ) : (
               <>
-                <Check size={19} color="#FFFFFF" />
+                <Check size={19} color={colors.onPrimary} />
                 <Text style={styles.publishButtonText}>Publish Unsent</Text>
               </>
             )}
@@ -246,10 +250,10 @@ export default function CreateUnsentScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: colors.background,
   },
   keyboardContainer: {
     flex: 1,
@@ -260,22 +264,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 18,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderBottomWidth: 1,
-    borderBottomColor: "#EEEEEE",
+    borderBottomColor: colors.gray200,
   },
   backButton: {
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
   },
   headerTitle: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#222222",
+    color: colors.foreground,
   },
   headerSpacer: {
     width: 38,
@@ -287,18 +291,18 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: 24,
     fontWeight: "800",
-    color: "#171717",
+    color: colors.foreground,
   },
   description: {
     fontSize: 13,
     lineHeight: 21,
-    color: "#777777",
+    color: colors.gray500,
     marginTop: 9,
   },
   editorContainer: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#EAEAEA",
+    borderColor: colors.gray200,
     borderRadius: 16,
     marginTop: 24,
     padding: 15,
@@ -308,18 +312,18 @@ const styles = StyleSheet.create({
     minHeight: 165,
     fontSize: 15,
     lineHeight: 24,
-    color: "#222222",
+    color: colors.foreground,
   },
   characterCount: {
     textAlign: "right",
     fontSize: 11,
-    color: "#999999",
+    color: colors.gray400,
     marginTop: 10,
   },
   sectionTitle: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#222222",
+    color: colors.foreground,
     marginTop: 27,
     marginBottom: 13,
   },
@@ -331,22 +335,22 @@ const styles = StyleSheet.create({
   categoryChip: {
     paddingHorizontal: 13,
     paddingVertical: 10,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#EAEAEA",
+    borderColor: colors.gray200,
   },
   categoryChipSelected: {
-    backgroundColor: "#EFF4FF",
-    borderColor: "#315EFB",
+    backgroundColor: colors.gray100,
+    borderColor: colors.primary,
   },
   categoryChipText: {
-    color: "#666666",
+    color: colors.gray600,
     fontSize: 12,
     fontWeight: "600",
   },
   categoryChipTextSelected: {
-    color: "#315EFB",
+    color: colors.primary,
     fontWeight: "800",
   },
   visibilityContainer: {
@@ -355,21 +359,21 @@ const styles = StyleSheet.create({
   visibilityOption: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#EAEAEA",
+    borderColor: colors.gray200,
     borderRadius: 13,
     padding: 13,
   },
   visibilityOptionSelected: {
-    borderColor: "#315EFB",
-    backgroundColor: "#F8FAFF",
+    borderColor: colors.primary,
+    backgroundColor: colors.gray100,
   },
   visibilityIcon: {
     width: 39,
     height: 39,
     borderRadius: 12,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -381,11 +385,11 @@ const styles = StyleSheet.create({
   visibilityTitle: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#222222",
+    color: colors.foreground,
   },
   visibilityDescription: {
     fontSize: 11,
-    color: "#888888",
+    color: colors.gray500,
     marginTop: 4,
     lineHeight: 16,
   },
@@ -394,18 +398,18 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     borderWidth: 1.5,
-    borderColor: "#CCCCCC",
+    borderColor: colors.gray300,
     alignItems: "center",
     justifyContent: "center",
   },
   radioSelected: {
-    borderColor: "#315EFB",
+    borderColor: colors.primary,
   },
   radioInner: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
   },
   privacyNote: {
     flexDirection: "row",
@@ -413,14 +417,14 @@ const styles = StyleSheet.create({
     gap: 9,
     marginTop: 22,
     padding: 13,
-    backgroundColor: "#F1F2F4",
+    backgroundColor: colors.gray100,
     borderRadius: 11,
   },
   privacyText: {
     flex: 1,
     fontSize: 11,
     lineHeight: 17,
-    color: "#666666",
+    color: colors.gray600,
   },
   publishButton: {
     height: 52,
@@ -428,7 +432,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 9,
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
     borderRadius: 13,
     marginTop: 25,
   },
@@ -438,6 +442,11 @@ const styles = StyleSheet.create({
   publishButtonText: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: colors.onPrimary,
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

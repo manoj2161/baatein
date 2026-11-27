@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -22,6 +22,8 @@ import {
 import { showCustomAlert } from "../custom-alert";
 
 import { useAuth } from "../../context/AuthContext";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 import {
   deleteStory,
   viewStory,
@@ -57,6 +59,8 @@ export default function StoryViewer({
   onDelete,
   onViewed,
 }: StoryViewerProps) {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const [index, setIndex] = useState(initialIndex);
   const [deleting, setDeleting] = useState(false);
   const [showViewers, setShowViewers] = useState(false);
@@ -391,21 +395,21 @@ export default function StoryViewer({
                 style={styles.viewersClose}
                 onPress={() => setShowViewers(false)}
               >
-                <X color="#555555" size={20} />
+                <X color={colors.gray600} size={20} />
               </Pressable>
             </View>
 
             {loadingViewers ? (
               <ActivityIndicator
                 size="large"
-                color="#315efb"
+                color={colors.primary}
                 style={styles.loader}
               />
             ) : viewerError ? (
               <Text style={styles.errorText}>{viewerError}</Text>
             ) : viewers.length === 0 ? (
               <View style={styles.emptyViewers}>
-                <Eye color="#BBBBBB" size={30} />
+                <Eye color={colors.gray400} size={30} />
                 <Text style={styles.emptyText}>
                   No one has viewed this story yet.
                 </Text>
@@ -437,7 +441,7 @@ export default function StoryViewer({
                     </View>
 
                     <View style={styles.viewedTime}>
-                      <Clock color="#999999" size={13} />
+                      <Clock color={colors.gray400} size={13} />
                       <Text style={styles.timeText}>
                         {formatViewedTime(viewer.viewedAt)}
                       </Text>
@@ -453,7 +457,7 @@ export default function StoryViewer({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#000000",
@@ -584,7 +588,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     maxHeight: "65%",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     zIndex: 30,
@@ -593,7 +597,7 @@ const styles = StyleSheet.create({
   viewersHeader: {
     padding: 18,
     borderBottomWidth: 1,
-    borderBottomColor: "#EEEEEE",
+    borderBottomColor: colors.gray200,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -601,23 +605,23 @@ const styles = StyleSheet.create({
   viewersTitle: {
     fontSize: 17,
     fontWeight: "700",
-    color: "#171717",
+    color: colors.foreground,
   },
   viewersSubtitle: {
     fontSize: 12,
-    color: "#777777",
+    color: colors.gray500,
     marginTop: 5,
   },
   viewersClose: {
     padding: 8,
     borderRadius: 20,
-    backgroundColor: "#F2F2F2",
+    backgroundColor: colors.gray100,
   },
   loader: {
     marginVertical: 30,
   },
   errorText: {
-    color: "#E04444",
+    color: colors.danger,
     textAlign: "center",
     padding: 25,
   },
@@ -627,7 +631,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   emptyText: {
-    color: "#777777",
+    color: colors.gray500,
     fontSize: 13,
     textAlign: "center",
   },
@@ -640,7 +644,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F1F1",
+    borderBottomColor: colors.gray200,
   },
   viewerUser: {
     flexDirection: "row",
@@ -662,7 +666,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   viewerUsername: {
-    color: "#333333",
+    color: colors.gray800,
     fontSize: 14,
     fontWeight: "600",
   },
@@ -672,7 +676,12 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   timeText: {
-    color: "#999999",
+    color: colors.gray400,
     fontSize: 11,
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

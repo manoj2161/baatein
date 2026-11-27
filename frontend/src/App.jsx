@@ -13,6 +13,7 @@ import Settings from "./pages/Settings";
 import EmailVerification from "./pages/EmailVerification";
 import ExplorePeople from "./pages/ExplorePeople";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
+import VerifySignupOtp from "./pages/VerifySignupOtp";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 import PublicRoute from "./components/PublicRoute";
@@ -28,6 +29,7 @@ const App = () => {
         <Route element={<PublicRoute />}>
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
+          <Route path="/verify-signup-otp" element={<VerifySignupOtp />} />
         </Route>
 
         <Route path="/email-verification" element={<EmailVerification />} />

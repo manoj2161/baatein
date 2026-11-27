@@ -11,8 +11,24 @@ import {
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useAuth } from "../context/AuthContext";
+import { useMemo } from "react";
+import { useAppTheme } from "@/context/ThemeContext";
+import ThemeLogo from "./ThemeLogo";
+import type { Palette } from "@/constants/palette";
+
+export const getTabBarStyle = (colors: Palette) => ({
+  height: 72,
+  paddingTop: 2,
+  paddingBottom: 18,
+  backgroundColor: colors.surface,
+  borderTopWidth: 1,
+  borderTopColor: colors.gray200,
+  elevation: 8,
+});
 
 export default function AppTabs() {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const router = useRouter();
   const { notificationUnreadCount } = useAuth();
 
@@ -20,19 +36,11 @@ export default function AppTabs() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: "#315EFB",
-        tabBarInactiveTintColor: "#777777",
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.gray500,
         tabBarShowLabel: false,
         tabBarHideOnKeyboard: true,
-        tabBarStyle: {
-          height: 72,
-          paddingTop: 2,
-          paddingBottom: 18,
-          backgroundColor: "#FFFFFF",
-          borderTopWidth: 1,
-          borderTopColor: "#EEEEEE",
-          elevation: 8,
-        },
+        tabBarStyle: getTabBarStyle(colors),
       }}
     >
       <Tabs.Screen
@@ -40,15 +48,10 @@ export default function AppTabs() {
         options={{
           title: "Home",
           headerShown: true,
-          headerTitle: "baatein.",
+          headerTitle: () => <ThemeLogo height={24} />,
           headerTitleAlign: "left",
-          headerTitleStyle: {
-            color: "#315EFB",
-            fontSize: 25,
-            fontWeight: "800",
-          },
           headerStyle: {
-            backgroundColor: "#FFFFFF",
+            backgroundColor: colors.surface,
           },
           headerShadowVisible: false,
           headerTitleContainerStyle: {
@@ -62,7 +65,7 @@ export default function AppTabs() {
                 accessibilityRole="button"
                 accessibilityLabel="Discover posts"
               >
-                <Compass size={21} color="#333333" />
+                <Compass size={21} color={colors.gray800} />
               </Pressable>
 
               <Pressable
@@ -71,7 +74,7 @@ export default function AppTabs() {
                 accessibilityRole="button"
                 accessibilityLabel="Notifications"
               >
-                <Bell size={21} color="#333333" />
+                <Bell size={21} color={colors.gray800} />
 
                 {notificationUnreadCount > 0 && (
                   <View style={styles.badge}>
@@ -137,38 +140,44 @@ export default function AppTabs() {
   );
 }
 
-const styles = StyleSheet.create({
-  headerActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginRight: 12,
-  },
-  headerButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#F3F4F6",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badge: {
-    position: "absolute",
-    top: 1,
-    right: 0,
-    minWidth: 17,
-    height: 17,
-    borderRadius: 9,
-    backgroundColor: "#EF4444",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 4,
-    borderWidth: 1,
-    borderColor: "#FFFFFF",
-  },
-  badgeText: {
-    color: "#FFFFFF",
-    fontSize: 9,
-    fontWeight: "700",
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    headerActions: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      marginRight: 12,
+    },
+    headerButton: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: colors.gray100,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    badge: {
+      position: "absolute",
+      top: 1,
+      right: 0,
+      minWidth: 17,
+      height: 17,
+      borderRadius: 9,
+      backgroundColor: "#EF4444",
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 4,
+      borderWidth: 1,
+      borderColor: colors.surface,
+    },
+    badgeText: {
+      color: "#FFFFFF",
+      fontSize: 9,
+      fontWeight: "700",
+    },
+  });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

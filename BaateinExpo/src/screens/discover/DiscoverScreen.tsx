@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useMemo, useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -21,6 +21,8 @@ import {
 import { useRouter } from "expo-router";
 
 import { getDiscoverPosts } from "../../services/postService";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 
 interface Post {
   _id: string;
@@ -39,6 +41,8 @@ function getVideoThumbnail(url: string) {
 }
 
 export default function DiscoverScreen() {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
 
@@ -107,7 +111,7 @@ export default function DiscoverScreen() {
           />
         ) : (
           <View style={styles.placeholder}>
-            <Compass size={28} color="#A1A1AA" />
+            <Compass size={28} color={colors.gray400} />
           </View>
         )}
 
@@ -130,10 +134,10 @@ export default function DiscoverScreen() {
             accessibilityRole="button"
             accessibilityLabel="Go back"
           >
-            <ArrowLeft size={23} color="#171717" />
+            <ArrowLeft size={23} color={colors.foreground} />
           </Pressable>
 
-          <Compass size={23} color="#315EFB" />
+          <Compass size={23} color={colors.primary} />
           <Text style={styles.title}>Discover</Text>
         </View>
 
@@ -143,14 +147,14 @@ export default function DiscoverScreen() {
           accessibilityRole="button"
           accessibilityLabel="Search people"
         >
-          <Search size={20} color="#333333" />
+          <Search size={20} color={colors.gray800} />
           <Text style={styles.searchText}>People</Text>
         </Pressable>
       </View>
 
       {loading ? (
         <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color="#315EFB" />
+          <ActivityIndicator size="large" color={colors.primary} />
           <Text style={styles.messageText}>Discovering posts...</Text>
         </View>
       ) : error ? (
@@ -164,7 +168,7 @@ export default function DiscoverScreen() {
               loadPosts();
             }}
           >
-            <RefreshCw size={16} color="#FFFFFF" />
+            <RefreshCw size={16} color={colors.onPrimary} />
             <Text style={styles.retryText}>Try again</Text>
           </Pressable>
         </View>
@@ -181,13 +185,13 @@ export default function DiscoverScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              tintColor="#315EFB"
-              colors={["#315EFB"]}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
             />
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <Compass size={38} color="#A1A1AA" />
+              <Compass size={38} color={colors.gray400} />
               <Text style={styles.emptyTitle}>Nothing to discover yet</Text>
               <Text style={styles.emptyText}>
                 New posts from the community will appear here.
@@ -200,17 +204,17 @@ export default function DiscoverScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: colors.background,
   },
   header: {
     minHeight: 58,
     paddingHorizontal: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderBottomWidth: 1,
-    borderBottomColor: "#EEEEEE",
+    borderBottomColor: colors.gray200,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -228,7 +232,7 @@ const styles = StyleSheet.create({
     marginRight: 2,
   },
   title: {
-    color: "#171717",
+    color: colors.foreground,
     fontSize: 21,
     fontWeight: "800",
   },
@@ -239,10 +243,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
     paddingVertical: 9,
     borderRadius: 20,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: colors.gray100,
   },
   searchText: {
-    color: "#333333",
+    color: colors.gray800,
     fontSize: 13,
     fontWeight: "600",
   },
@@ -254,7 +258,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   postTile: {
-    backgroundColor: "#E5E7EB",
+    backgroundColor: colors.gray200,
     overflow: "hidden",
     position: "relative",
   },
@@ -266,7 +270,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#E5E7EB",
+    backgroundColor: colors.gray200,
   },
   videoIcon: {
     position: "absolute",
@@ -286,12 +290,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   messageText: {
-    color: "#777777",
+    color: colors.gray500,
     fontSize: 13,
     marginTop: 12,
   },
   errorText: {
-    color: "#E04444",
+    color: colors.danger,
     fontSize: 14,
     textAlign: "center",
   },
@@ -303,10 +307,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 8,
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
   },
   retryText: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontSize: 13,
     fontWeight: "700",
   },
@@ -318,16 +322,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 30,
   },
   emptyTitle: {
-    color: "#171717",
+    color: colors.foreground,
     fontSize: 17,
     fontWeight: "700",
     marginTop: 14,
   },
   emptyText: {
-    color: "#888888",
+    color: colors.gray500,
     fontSize: 13,
     textAlign: "center",
     marginTop: 8,
     lineHeight: 20,
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

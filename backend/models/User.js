@@ -28,6 +28,11 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
 
+    emailVerified: {
+      type: Boolean,
+      default: true,
+    },
+
     password: {
       type: String,
       required: true,
@@ -116,14 +121,42 @@ const userSchema = new mongoose.Schema(
       showLastSeen: { type: Boolean, default: true },
       readReceipts: { type: Boolean, default: true },
       typingIndicators: { type: Boolean, default: true },
-      whoCanMessage: { type: String, enum: ["everyone", "followers", "nobody"], default: "everyone" },
-      whoCanAddToGroups: { type: String, enum: ["everyone", "followers", "nobody"], default: "everyone" },
-      storyReplies: { type: String, enum: ["everyone", "followers", "nobody"], default: "everyone" },
+      whoCanMessage: {
+        type: String,
+        enum: ["everyone", "followers", "nobody"],
+        default: "everyone",
+      },
+      whoCanAddToGroups: {
+        type: String,
+        enum: ["everyone", "followers", "nobody"],
+        default: "everyone",
+      },
+      storyReplies: {
+        type: String,
+        enum: ["everyone", "followers", "nobody"],
+        default: "everyone",
+      },
       allowStorySharing: { type: Boolean, default: true },
-      allowStoryMentions: { type: String, enum: ["everyone", "followers", "nobody"], default: "everyone" },
-      whoCanComment: { type: String, enum: ["everyone", "followers", "nobody"], default: "everyone" },
-      whoCanMention: { type: String, enum: ["everyone", "followers", "nobody"], default: "everyone" },
-      whoCanTag: { type: String, enum: ["everyone", "followers", "nobody"], default: "everyone" },
+      allowStoryMentions: {
+        type: String,
+        enum: ["everyone", "followers", "nobody"],
+        default: "everyone",
+      },
+      whoCanComment: {
+        type: String,
+        enum: ["everyone", "followers", "nobody"],
+        default: "everyone",
+      },
+      whoCanMention: {
+        type: String,
+        enum: ["everyone", "followers", "nobody"],
+        default: "everyone",
+      },
+      whoCanTag: {
+        type: String,
+        enum: ["everyone", "followers", "nobody"],
+        default: "everyone",
+      },
       manuallyApproveTags: { type: Boolean, default: false },
       hideLikeCounts: { type: Boolean, default: false },
       allowPostSharing: { type: Boolean, default: true },
@@ -134,7 +167,6 @@ const userSchema = new mongoose.Schema(
     restrictedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     hiddenWords: [{ type: String, trim: true, maxlength: 40 }],
 
-    // USERS BLOCKED BY THIS USER
     blockedUsers: [
       {
         type: mongoose.Schema.Types.ObjectId,

@@ -25,6 +25,8 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useAuth } from "../../context/AuthContext";
 import api from "../../services/api";
 import { followUser, unfollowUser } from "../../services/profileService";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 
 interface ExploreUser {
   _id: string;
@@ -43,6 +45,8 @@ interface SearchHistoryUser {
 const SEARCH_HISTORY_KEY = "baatein_people_search_history";
 
 export default function ExploreScreen() {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const router = useRouter();
   const { user } = useAuth();
 
@@ -231,7 +235,7 @@ export default function ExploreScreen() {
             />
           ) : (
             <View style={styles.avatarPlaceholder}>
-              <UserRound size={23} color="#777777" />
+              <UserRound size={23} color={colors.gray500} />
             </View>
           )}
 
@@ -254,7 +258,7 @@ export default function ExploreScreen() {
           {isProcessing ? (
             <ActivityIndicator
               size="small"
-              color={isFollowing ? "#333333" : "#FFFFFF"}
+              color={isFollowing ? colors.gray800 : colors.onPrimary}
             />
           ) : (
             <Text
@@ -279,7 +283,7 @@ export default function ExploreScreen() {
           onPress={handleBack}
           accessibilityLabel="Go back"
         >
-          <ArrowLeft size={23} color="#171717" />
+          <ArrowLeft size={23} color={colors.foreground} />
         </Pressable>
 
         <View style={styles.headerText}>
@@ -289,12 +293,12 @@ export default function ExploreScreen() {
       </View>
 
       <View style={styles.searchContainer}>
-        <Search size={20} color="#888888" />
+        <Search size={20} color={colors.gray500} />
 
         <TextInput
           style={styles.searchInput}
           placeholder="Search by name or username..."
-          placeholderTextColor="#999999"
+          placeholderTextColor={colors.gray400}
           value={search}
           onChangeText={setSearch}
           autoCapitalize="none"
@@ -304,14 +308,14 @@ export default function ExploreScreen() {
 
         {search.length > 0 && (
           <Pressable onPress={() => setSearch("")}>
-            <X size={19} color="#888888" />
+            <X size={19} color={colors.gray500} />
           </Pressable>
         )}
       </View>
 
       {loading ? (
         <View style={styles.centerState}>
-          <ActivityIndicator size="large" color="#315EFB" />
+          <ActivityIndicator size="large" color={colors.primary} />
           <Text style={styles.stateText}>Loading people...</Text>
         </View>
       ) : error ? (
@@ -331,7 +335,7 @@ export default function ExploreScreen() {
       ) : search.trim() ? (
         filteredUsers.length === 0 ? (
           <View style={styles.emptyState}>
-            <Search size={36} color="#A1A1AA" />
+            <Search size={36} color={colors.gray400} />
             <Text style={styles.emptyTitle}>No people found</Text>
             <Text style={styles.emptyText}>
               Try searching with a different name or username.
@@ -350,12 +354,12 @@ export default function ExploreScreen() {
       ) : (
         <View style={styles.historyContainer}>
           {historyLoading ? (
-            <ActivityIndicator color="#315EFB" />
+            <ActivityIndicator color={colors.primary} />
           ) : searchHistory.length > 0 ? (
             <>
               <View style={styles.historyHeader}>
                 <View style={styles.historyTitleContainer}>
-                  <Clock size={18} color="#777777" />
+                  <Clock size={18} color={colors.gray500} />
                   <Text style={styles.historyTitle}>Recently viewed</Text>
                 </View>
 
@@ -363,7 +367,7 @@ export default function ExploreScreen() {
                   onPress={clearAllHistory}
                   style={styles.clearAllButton}
                 >
-                  <Trash2 size={15} color="#E04444" />
+                  <Trash2 size={15} color={colors.danger} />
                   <Text style={styles.clearAllText}>Clear all</Text>
                 </Pressable>
               </View>
@@ -386,7 +390,7 @@ export default function ExploreScreen() {
                         />
                       ) : (
                         <View style={styles.historyAvatarPlaceholder}>
-                          <UserRound size={17} color="#777777" />
+                          <UserRound size={17} color={colors.gray500} />
                         </View>
                       )}
 
@@ -405,7 +409,7 @@ export default function ExploreScreen() {
                       style={styles.removeHistoryButton}
                       accessibilityLabel="Remove from recent profiles"
                     >
-                      <X size={17} color="#888888" />
+                      <X size={17} color={colors.gray500} />
                     </Pressable>
                   </View>
                 )}
@@ -414,7 +418,7 @@ export default function ExploreScreen() {
           ) : (
             <View style={styles.emptyState}>
               <View style={styles.emptyIcon}>
-                <Users size={32} color="#315EFB" />
+                <Users size={32} color={colors.primary} />
               </View>
 
               <Text style={styles.emptyTitle}>Find your people</Text>
@@ -430,10 +434,10 @@ export default function ExploreScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: colors.background,
   },
   header: {
     flexDirection: "row",
@@ -441,9 +445,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 15,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderBottomWidth: 1,
-    borderBottomColor: "#EEEEEE",
+    borderBottomColor: colors.gray200,
   },
   backButton: {
     width: 42,
@@ -458,17 +462,17 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 23,
     fontWeight: "800",
-    color: "#171717",
+    color: colors.foreground,
   },
   subtitle: {
     fontSize: 13,
-    color: "#888888",
+    color: colors.gray500,
     marginTop: 3,
   },
   searchContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     marginHorizontal: 16,
     marginTop: 17,
     marginBottom: 12,
@@ -476,12 +480,12 @@ const styles = StyleSheet.create({
     height: 49,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E5E5E5",
+    borderColor: colors.gray200,
     gap: 10,
   },
   searchInput: {
     flex: 1,
-    color: "#171717",
+    color: colors.foreground,
     fontSize: 14,
     height: "100%",
   },
@@ -502,7 +506,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   historyTitle: {
-    color: "#333333",
+    color: colors.gray800,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -513,7 +517,7 @@ const styles = StyleSheet.create({
     padding: 5,
   },
   clearAllText: {
-    color: "#E04444",
+    color: colors.danger,
     fontSize: 12,
     fontWeight: "600",
   },
@@ -523,7 +527,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#EEEEEE",
+    borderBottomColor: colors.gray200,
   },
   historySearch: {
     flex: 1,
@@ -540,7 +544,7 @@ const styles = StyleSheet.create({
     width: 39,
     height: 39,
     borderRadius: 20,
-    backgroundColor: "#EEEEEE",
+    backgroundColor: colors.gray200,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -548,12 +552,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   historyText: {
-    color: "#333333",
+    color: colors.gray800,
     fontSize: 13,
     fontWeight: "700",
   },
   historyUsername: {
-    color: "#888888",
+    color: colors.gray500,
     fontSize: 11,
     marginTop: 3,
   },
@@ -568,12 +572,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     padding: 13,
     marginBottom: 10,
     borderRadius: 13,
     borderWidth: 1,
-    borderColor: "#EEEEEE",
+    borderColor: colors.gray200,
   },
   userInfo: {
     flex: 1,
@@ -586,13 +590,13 @@ const styles = StyleSheet.create({
     width: 47,
     height: 47,
     borderRadius: 24,
-    backgroundColor: "#EEEEEE",
+    backgroundColor: colors.gray200,
   },
   avatarPlaceholder: {
     width: 47,
     height: 47,
     borderRadius: 24,
-    backgroundColor: "#F0F0F0",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -602,32 +606,32 @@ const styles = StyleSheet.create({
   fullName: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#171717",
+    color: colors.foreground,
   },
   username: {
     fontSize: 12,
-    color: "#888888",
+    color: colors.gray500,
     marginTop: 4,
   },
   followButton: {
     minWidth: 88,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
     paddingHorizontal: 15,
     paddingVertical: 9,
     borderRadius: 9,
   },
   followingButton: {
-    backgroundColor: "#F0F0F0",
+    backgroundColor: colors.gray100,
   },
   followButtonText: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontSize: 12,
     fontWeight: "700",
   },
   followingButtonText: {
-    color: "#444444",
+    color: colors.gray700,
   },
   centerState: {
     flex: 1,
@@ -636,24 +640,24 @@ const styles = StyleSheet.create({
     padding: 25,
   },
   stateText: {
-    color: "#888888",
+    color: colors.gray500,
     fontSize: 13,
     marginTop: 10,
   },
   errorText: {
-    color: "#E04444",
+    color: colors.danger,
     fontSize: 14,
     textAlign: "center",
   },
   retryButton: {
     marginTop: 15,
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 9,
   },
   retryText: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontWeight: "700",
   },
   emptyState: {
@@ -667,22 +671,27 @@ const styles = StyleSheet.create({
     width: 65,
     height: 65,
     borderRadius: 33,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 15,
   },
   emptyTitle: {
-    color: "#171717",
+    color: colors.foreground,
     fontSize: 18,
     fontWeight: "700",
     marginTop: 12,
   },
   emptyText: {
-    color: "#888888",
+    color: colors.gray500,
     fontSize: 13,
     textAlign: "center",
     lineHeight: 20,
     marginTop: 7,
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

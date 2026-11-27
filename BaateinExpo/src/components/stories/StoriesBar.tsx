@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useMemo, useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -15,6 +15,8 @@ import { showCustomAlert } from "../custom-alert";
 import { useAuth } from "../../context/AuthContext";
 import { getStories, createStory } from "../../services/storyService";
 import StoryViewer from "./StoryViewer";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 
 interface StoryUser {
   _id: string;
@@ -33,6 +35,8 @@ interface Story {
 }
 
 export default function StoriesBar() {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const { user } = useAuth();
 
   const [stories, setStories] = useState<Story[]>([]);
@@ -211,9 +215,9 @@ export default function StoriesBar() {
                 disabled={uploading}
               >
                 {uploading ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color={colors.onPrimary} />
                 ) : (
-                  <Plus size={15} color="#FFFFFF" />
+                  <Plus size={15} color={colors.onPrimary} />
                 )}
               </Pressable>
             </View>
@@ -267,7 +271,7 @@ export default function StoriesBar() {
         {loading && (
           <ActivityIndicator
             size="small"
-            color="#315EFB"
+            color={colors.primary}
             style={styles.loader}
           />
         )}
@@ -288,11 +292,11 @@ export default function StoriesBar() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   container: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.gray200,
     borderRadius: 14,
     padding: 13,
     marginBottom: 14,
@@ -300,7 +304,7 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#171717",
+    color: colors.foreground,
     marginBottom: 13,
   },
   storyList: {
@@ -325,17 +329,17 @@ const styles = StyleSheet.create({
     backgroundColor: "#E83E8C",
   },
   viewedRing: {
-    backgroundColor: "#D1D5DB",
+    backgroundColor: colors.gray300,
   },
   emptyRing: {
-    backgroundColor: "#E5E7EB",
+    backgroundColor: colors.gray200,
   },
   avatarButton: {
     width: "100%",
     height: "100%",
     borderRadius: 30,
     padding: 2,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     overflow: "hidden",
   },
   avatar: {
@@ -346,12 +350,12 @@ const styles = StyleSheet.create({
   avatarPlaceholder: {
     flex: 1,
     borderRadius: 28,
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarLetter: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontSize: 19,
     fontWeight: "700",
   },
@@ -362,14 +366,14 @@ const styles = StyleSheet.create({
     width: 23,
     height: 23,
     borderRadius: 12,
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
     borderWidth: 2,
-    borderColor: "#FFFFFF",
+    borderColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
   },
   username: {
-    color: "#666666",
+    color: colors.gray600,
     fontSize: 11,
     marginTop: 6,
     maxWidth: 66,
@@ -379,9 +383,14 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   errorText: {
-    color: "#E04444",
+    color: colors.danger,
     fontSize: 12,
     textAlign: "center",
     marginTop: 8,
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

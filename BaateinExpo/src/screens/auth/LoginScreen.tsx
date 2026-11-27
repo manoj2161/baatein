@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -13,8 +13,13 @@ import {
 import { router } from "expo-router";
 import { useAuth } from "../../context/AuthContext";
 import { showCustomAlert } from "../../components/custom-alert";
+import { useAppTheme } from "@/context/ThemeContext";
+import ThemeLogo from "../../components/ThemeLogo";
+import type { Palette } from "@/constants/palette";
 
 export default function LoginScreen() {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const { login } = useAuth();
 
   const [email, setEmail] = useState("");
@@ -50,7 +55,7 @@ export default function LoginScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.content}>
-          <Text style={styles.logo}>baatein.</Text>
+          <ThemeLogo height={40} style={styles.logo} />
 
           <Text style={styles.heading}>Welcome back</Text>
           <Text style={styles.subtitle}>
@@ -62,7 +67,7 @@ export default function LoginScreen() {
             <TextInput
               style={styles.input}
               placeholder="Enter your email"
-              placeholderTextColor="#999999"
+              placeholderTextColor={colors.gray400}
               value={email}
               onChangeText={setEmail}
               keyboardType="email-address"
@@ -74,7 +79,7 @@ export default function LoginScreen() {
             <TextInput
               style={styles.input}
               placeholder="Enter your password"
-              placeholderTextColor="#999999"
+              placeholderTextColor={colors.gray400}
               value={password}
               onChangeText={setPassword}
               secureTextEntry
@@ -87,7 +92,7 @@ export default function LoginScreen() {
               disabled={isLoading}
             >
               {isLoading ? (
-                <ActivityIndicator color="#ffffff" />
+                <ActivityIndicator color={colors.onPrimary} />
               ) : (
                 <Text style={styles.loginButtonText}>Log in</Text>
               )}
@@ -107,10 +112,10 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: colors.background,
   },
   scrollContent: {
     flexGrow: 1,
@@ -124,21 +129,17 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   logo: {
-    fontSize: 36,
-    fontWeight: "800",
-    color: "#315efb",
-    letterSpacing: -1.5,
     marginBottom: 48,
   },
   heading: {
     fontSize: 29,
     fontWeight: "700",
-    color: "#171717",
+    color: colors.foreground,
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 15,
-    color: "#777777",
+    color: colors.gray500,
     marginBottom: 35,
   },
   form: {
@@ -147,23 +148,23 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#333333",
+    color: colors.gray800,
     marginBottom: 9,
   },
   input: {
     height: 54,
     borderWidth: 1,
-    borderColor: "#E5E5E5",
+    borderColor: colors.gray200,
     borderRadius: 12,
     paddingHorizontal: 15,
     fontSize: 15,
-    color: "#171717",
-    backgroundColor: "#FFFFFF",
+    color: colors.foreground,
+    backgroundColor: colors.surface,
     marginBottom: 22,
   },
   loginButton: {
     height: 54,
-    backgroundColor: "#315efb",
+    backgroundColor: colors.primary,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
@@ -173,7 +174,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   loginButtonText: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontSize: 16,
     fontWeight: "700",
   },
@@ -184,11 +185,16 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 14,
-    color: "#777777",
+    color: colors.gray500,
   },
   signupText: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#315efb",
+    color: colors.primary,
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

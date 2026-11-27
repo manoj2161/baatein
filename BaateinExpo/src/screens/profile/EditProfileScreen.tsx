@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useMemo, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -23,8 +23,12 @@ import {
   uploadProfilePicture,
   removeProfilePicture,
 } from "../../services/authService";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 
 export default function EditProfileScreen() {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const router = useRouter();
   const { user, updateUser } = useAuth();
 
@@ -211,7 +215,7 @@ export default function EditProfileScreen() {
       >
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backButton}>
-            <ArrowLeft size={23} color="#222222" />
+            <ArrowLeft size={23} color={colors.foreground} />
           </Pressable>
 
           <Text style={styles.headerTitle}>Edit Profile</Text>
@@ -222,7 +226,7 @@ export default function EditProfileScreen() {
             style={styles.headerSave}
           >
             {saving ? (
-              <ActivityIndicator color="#315EFB" size="small" />
+              <ActivityIndicator color={colors.primary} size="small" />
             ) : (
               <Text style={styles.headerSaveText}>Save</Text>
             )}
@@ -243,7 +247,7 @@ export default function EditProfileScreen() {
                 />
               ) : (
                 <View style={styles.placeholder}>
-                  <Camera size={38} color="#315EFB" />
+                  <Camera size={38} color={colors.primary} />
                 </View>
               )}
 
@@ -271,10 +275,10 @@ export default function EditProfileScreen() {
                 style={styles.removePhotoButton}
               >
                 {removing ? (
-                  <ActivityIndicator size="small" color="#E53935" />
+                  <ActivityIndicator size="small" color={colors.danger} />
                 ) : (
                   <>
-                    <Trash2 size={15} color="#E53935" />
+                    <Trash2 size={15} color={colors.danger} />
                     <Text style={styles.removePhotoText}>Remove Photo</Text>
                   </>
                 )}
@@ -337,10 +341,10 @@ export default function EditProfileScreen() {
             disabled={saving || uploading || removing}
           >
             {saving ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={colors.onPrimary} />
             ) : (
               <>
-                <Save size={18} color="#FFFFFF" />
+                <Save size={18} color={colors.onPrimary} />
                 <Text style={styles.saveButtonText}>Save Changes</Text>
               </>
             )}
@@ -368,6 +372,8 @@ function InputField({
   maxLength: number;
   autoCapitalize?: "none" | "sentences" | "words" | "characters";
 }) {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   return (
     <View style={styles.inputGroup}>
       <Text style={styles.label}>{label}</Text>
@@ -376,7 +382,7 @@ function InputField({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor="#AAAAAA"
+        placeholderTextColor={colors.gray400}
         maxLength={maxLength}
         multiline={multiline}
         autoCapitalize={autoCapitalize || "sentences"}
@@ -387,10 +393,10 @@ function InputField({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
   },
   keyboardContainer: {
     flex: 1,
@@ -402,7 +408,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     borderBottomWidth: 1,
-    borderBottomColor: "#EEEEEE",
+    borderBottomColor: colors.gray200,
   },
   backButton: {
     width: 38,
@@ -412,14 +418,14 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#222222",
+    color: colors.foreground,
   },
   headerSave: {
     minWidth: 45,
     alignItems: "flex-end",
   },
   headerSaveText: {
-    color: "#315EFB",
+    color: colors.primary,
     fontSize: 15,
     fontWeight: "700",
   },
@@ -437,7 +443,7 @@ const styles = StyleSheet.create({
     height: 112,
     borderRadius: 56,
     overflow: "hidden",
-    backgroundColor: "#EEF2FF",
+    backgroundColor: colors.gray100,
   },
   profileImage: {
     width: "100%",
@@ -458,7 +464,7 @@ const styles = StyleSheet.create({
     marginTop: 13,
   },
   changePhotoText: {
-    color: "#315EFB",
+    color: colors.primary,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -469,7 +475,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   removePhotoText: {
-    color: "#E53935",
+    color: colors.danger,
     fontSize: 12,
     fontWeight: "600",
   },
@@ -481,18 +487,18 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    color: "#333333",
+    color: colors.gray800,
     fontWeight: "700",
   },
   input: {
     minHeight: 49,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.gray200,
     borderRadius: 11,
     paddingHorizontal: 14,
-    color: "#222222",
+    color: colors.foreground,
     fontSize: 14,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: colors.background,
   },
   multilineInput: {
     minHeight: 100,
@@ -500,24 +506,24 @@ const styles = StyleSheet.create({
   },
   characterCount: {
     fontSize: 11,
-    color: "#999999",
+    color: colors.gray400,
     textAlign: "right",
     marginTop: -12,
   },
   infoBox: {
-    backgroundColor: "#F1F4FF",
+    backgroundColor: colors.gray100,
     borderRadius: 10,
     padding: 13,
   },
   infoText: {
     fontSize: 12,
-    color: "#52638F",
+    color: colors.gray600,
     lineHeight: 18,
   },
   saveButton: {
     height: 51,
     borderRadius: 11,
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -525,7 +531,7 @@ const styles = StyleSheet.create({
     marginTop: 28,
   },
   saveButtonText: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -533,3 +539,8 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

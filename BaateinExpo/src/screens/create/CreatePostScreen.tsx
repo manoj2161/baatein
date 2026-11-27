@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -27,6 +27,8 @@ import {
 } from "lucide-react-native";
 
 import { createPost } from "../../services/postService";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const MAX_VIDEO_SIZE = 100 * 1024 * 1024;
@@ -34,6 +36,7 @@ const MAX_VIDEO_SIZE = 100 * 1024 * 1024;
 type DialogType = "success" | "error" | null;
 
 function VideoPreview({ uri }: { uri: string }) {
+  const styles = useStyles();
   const player = useVideoPlayer(uri, (instance) => {
     instance.loop = true;
   });
@@ -49,6 +52,8 @@ function VideoPreview({ uri }: { uri: string }) {
 }
 
 export default function CreatePostScreen() {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const [caption, setCaption] = useState("");
   const [media, setMedia] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [loading, setLoading] = useState(false);
@@ -168,7 +173,7 @@ export default function CreatePostScreen() {
         <View style={styles.card}>
           <View style={styles.sectionHeading}>
             <View style={styles.headingIcon}>
-              <Sparkles size={21} color="#315efb" />
+              <Sparkles size={21} color={colors.primary} />
             </View>
 
             <View style={{ flex: 1 }}>
@@ -183,7 +188,7 @@ export default function CreatePostScreen() {
             value={caption}
             onChangeText={setCaption}
             placeholder="What's happening in your world?"
-            placeholderTextColor="#999999"
+            placeholderTextColor={colors.gray400}
             multiline
             maxLength={2200}
             textAlignVertical="top"
@@ -205,14 +210,14 @@ export default function CreatePostScreen() {
             </View>
 
             <View style={styles.headingIcon}>
-              <ImageIcon size={20} color="#315efb" />
+              <ImageIcon size={20} color={colors.primary} />
             </View>
           </View>
 
           {!media ? (
             <View style={styles.uploadArea}>
               <View style={styles.uploadIcon}>
-                <ImagePlus size={34} color="#315efb" />
+                <ImagePlus size={34} color={colors.primary} />
               </View>
 
               <Text style={styles.uploadTitle}>Bring your moment to life</Text>
@@ -226,7 +231,7 @@ export default function CreatePostScreen() {
                   style={styles.photoButton}
                   onPress={() => chooseMedia("image")}
                 >
-                  <ImagePlus size={18} color="#FFFFFF" />
+                  <ImagePlus size={18} color={colors.onPrimary} />
                   <Text style={styles.photoButtonText}>Choose Photo</Text>
                 </Pressable>
 
@@ -234,7 +239,7 @@ export default function CreatePostScreen() {
                   style={styles.videoButton}
                   onPress={() => chooseMedia("video")}
                 >
-                  <Video size={18} color="#444444" />
+                  <Video size={18} color={colors.gray700} />
                   <Text style={styles.videoButtonText}>Choose Video</Text>
                 </Pressable>
               </View>
@@ -249,9 +254,9 @@ export default function CreatePostScreen() {
                 <View style={styles.fileInfo}>
                   <View style={styles.fileIcon}>
                     {isVideo ? (
-                      <Film size={18} color="#315efb" />
+                      <Film size={18} color={colors.primary} />
                     ) : (
-                      <ImageIcon size={18} color="#315efb" />
+                      <ImageIcon size={18} color={colors.primary} />
                     )}
                   </View>
 
@@ -273,7 +278,7 @@ export default function CreatePostScreen() {
                   disabled={loading}
                   style={styles.removeButton}
                 >
-                  <X size={19} color="#666666" />
+                  <X size={19} color={colors.gray600} />
                 </Pressable>
               </View>
 
@@ -290,7 +295,7 @@ export default function CreatePostScreen() {
               </View>
 
               <View style={styles.readyMessage}>
-                <CheckCircle2 size={16} color="#16A34A" />
+                <CheckCircle2 size={16} color={colors.success} />
                 <Text style={styles.readyText}>Media ready to share</Text>
               </View>
             </View>
@@ -319,10 +324,10 @@ export default function CreatePostScreen() {
             ]}
           >
             {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={colors.onPrimary} />
             ) : (
               <>
-                <Send size={17} color="#FFFFFF" />
+                <Send size={17} color={colors.onPrimary} />
                 <Text style={styles.shareButtonText}>Share Post</Text>
               </>
             )}
@@ -351,9 +356,9 @@ export default function CreatePostScreen() {
               ]}
             >
               {dialogType === "success" ? (
-                <CircleCheck size={34} color="#16A34A" />
+                <CircleCheck size={34} color={colors.success} />
               ) : (
-                <AlertCircle size={34} color="#DC2626" />
+                <AlertCircle size={34} color={colors.danger} />
               )}
             </View>
 
@@ -383,14 +388,14 @@ export default function CreatePostScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: colors.background,
   },
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: colors.background,
   },
   content: {
     padding: 16,
@@ -398,10 +403,10 @@ const styles = StyleSheet.create({
     gap: 18,
   },
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.gray200,
     padding: 18,
   },
   sectionHeading: {
@@ -414,35 +419,35 @@ const styles = StyleSheet.create({
     width: 43,
     height: 43,
     borderRadius: 13,
-    backgroundColor: "#EFF4FF",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
   },
   sectionTitle: {
-    color: "#171717",
+    color: colors.foreground,
     fontSize: 16,
     fontWeight: "700",
   },
   sectionSubtitle: {
-    color: "#888888",
+    color: colors.gray500,
     fontSize: 12,
     marginTop: 4,
   },
   captionInput: {
     minHeight: 125,
-    color: "#333333",
+    color: colors.gray800,
     fontSize: 15,
     lineHeight: 24,
     padding: 0,
   },
   characterCount: {
     borderTopWidth: 1,
-    borderTopColor: "#F0F0F0",
+    borderTopColor: colors.gray200,
     paddingTop: 12,
     alignItems: "flex-end",
   },
   countText: {
-    color: "#999999",
+    color: colors.gray400,
     fontSize: 11,
   },
   mediaHeader: {
@@ -455,9 +460,9 @@ const styles = StyleSheet.create({
     minHeight: 280,
     borderWidth: 1.5,
     borderStyle: "dashed",
-    borderColor: "#C9D8FF",
+    borderColor: colors.gray200,
     borderRadius: 16,
-    backgroundColor: "#F7F9FF",
+    backgroundColor: colors.gray100,
     padding: 18,
     alignItems: "center",
     justifyContent: "center",
@@ -466,7 +471,7 @@ const styles = StyleSheet.create({
     width: 75,
     height: 75,
     borderRadius: 22,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 18,
@@ -474,11 +479,11 @@ const styles = StyleSheet.create({
   uploadTitle: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#171717",
+    color: colors.foreground,
     textAlign: "center",
   },
   uploadDescription: {
-    color: "#888888",
+    color: colors.gray500,
     fontSize: 12,
     lineHeight: 19,
     textAlign: "center",
@@ -493,14 +498,14 @@ const styles = StyleSheet.create({
   photoButton: {
     height: 46,
     borderRadius: 11,
-    backgroundColor: "#315efb",
+    backgroundColor: colors.primary,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 9,
   },
   photoButtonText: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontSize: 13,
     fontWeight: "700",
   },
@@ -508,26 +513,26 @@ const styles = StyleSheet.create({
     height: 46,
     borderRadius: 11,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
-    backgroundColor: "#FFFFFF",
+    borderColor: colors.gray200,
+    backgroundColor: colors.surface,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 9,
   },
   videoButtonText: {
-    color: "#444444",
+    color: colors.gray700,
     fontSize: 13,
     fontWeight: "700",
   },
   limitText: {
-    color: "#999999",
+    color: colors.gray400,
     fontSize: 10,
     marginTop: 17,
   },
   selectedMedia: {
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.gray200,
     borderRadius: 14,
     overflow: "hidden",
   },
@@ -547,17 +552,17 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: "#EFF4FF",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
   },
   fileName: {
-    color: "#333333",
+    color: colors.gray800,
     fontSize: 12,
     fontWeight: "700",
   },
   fileSize: {
-    color: "#999999",
+    color: colors.gray400,
     fontSize: 11,
     marginTop: 3,
   },
@@ -565,13 +570,13 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: "#F5F5F5",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
   },
   previewContainer: {
     minHeight: 220,
-    backgroundColor: "#F4F6FA",
+    backgroundColor: colors.gray100,
     padding: 8,
     alignItems: "center",
     justifyContent: "center",
@@ -588,42 +593,42 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   readyText: {
-    color: "#16A34A",
+    color: colors.success,
     fontSize: 11,
     fontWeight: "600",
   },
   errorBox: {
-    backgroundColor: "#FEF2F2",
-    borderColor: "#FECACA",
+    backgroundColor: colors.dangerSoft,
+    borderColor: colors.dangerBorder,
     borderWidth: 1,
     padding: 13,
     borderRadius: 12,
   },
   errorText: {
-    color: "#DC2626",
+    color: colors.danger,
     fontSize: 12,
   },
   shareCard: {
     padding: 18,
     borderRadius: 18,
-    backgroundColor: "#EFF4FF",
+    backgroundColor: colors.gray100,
     borderWidth: 1,
-    borderColor: "#DCE6FF",
+    borderColor: colors.gray200,
   },
   shareTitle: {
-    color: "#171717",
+    color: colors.foreground,
     fontSize: 15,
     fontWeight: "700",
   },
   shareSubtitle: {
-    color: "#777777",
+    color: colors.gray500,
     fontSize: 12,
     marginTop: 5,
   },
   shareButton: {
     height: 47,
     borderRadius: 11,
-    backgroundColor: "#315efb",
+    backgroundColor: colors.primary,
     marginTop: 17,
     flexDirection: "row",
     alignItems: "center",
@@ -631,7 +636,7 @@ const styles = StyleSheet.create({
     gap: 9,
   },
   shareButtonText: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontSize: 13,
     fontWeight: "700",
   },
@@ -650,7 +655,7 @@ const styles = StyleSheet.create({
   dialogCard: {
     width: "100%",
     maxWidth: 360,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderRadius: 24,
     padding: 25,
     alignItems: "center",
@@ -665,19 +670,19 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   successIcon: {
-    backgroundColor: "#DCFCE7",
+    backgroundColor: colors.successSoft,
   },
   errorIcon: {
-    backgroundColor: "#FEE2E2",
+    backgroundColor: colors.dangerSoft,
   },
   dialogTitle: {
-    color: "#171717",
+    color: colors.foreground,
     fontSize: 20,
     fontWeight: "800",
     textAlign: "center",
   },
   dialogMessage: {
-    color: "#777777",
+    color: colors.gray500,
     fontSize: 14,
     lineHeight: 21,
     textAlign: "center",
@@ -687,7 +692,7 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 49,
     borderRadius: 13,
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 24,
@@ -696,8 +701,13 @@ const styles = StyleSheet.create({
     backgroundColor: "#DC2626",
   },
   dialogButtonText: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontSize: 14,
     fontWeight: "700",
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

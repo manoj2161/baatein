@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useMemo, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -13,8 +13,12 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { getDiscoverPosts } from "../../services/postService";
 import FeedPost from "../../components/posts/FeedPost";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 
 export default function PostDetailScreen() {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const router = useRouter();
   const { postId } = useLocalSearchParams<{ postId: string }>();
 
@@ -62,7 +66,7 @@ export default function PostDetailScreen() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backButton}>
-          <ArrowLeft size={23} color="#171717" />
+          <ArrowLeft size={23} color={colors.foreground} />
         </Pressable>
 
         <Text style={styles.headerTitle}>Post</Text>
@@ -72,7 +76,7 @@ export default function PostDetailScreen() {
 
       {loading ? (
         <View style={styles.centerState}>
-          <ActivityIndicator size="large" color="#315EFB" />
+          <ActivityIndicator size="large" color={colors.primary} />
           <Text style={styles.message}>Loading post...</Text>
         </View>
       ) : error ? (
@@ -95,10 +99,10 @@ export default function PostDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: colors.background,
   },
   header: {
     height: 54,
@@ -106,9 +110,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderBottomWidth: 1,
-    borderBottomColor: "#EEEEEE",
+    borderBottomColor: colors.gray200,
   },
   backButton: {
     width: 40,
@@ -116,7 +120,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   headerTitle: {
-    color: "#171717",
+    color: colors.foreground,
     fontSize: 17,
     fontWeight: "700",
   },
@@ -134,25 +138,30 @@ const styles = StyleSheet.create({
     padding: 25,
   },
   message: {
-    color: "#888888",
+    color: colors.gray500,
     fontSize: 13,
     marginTop: 12,
   },
   errorText: {
-    color: "#E04444",
+    color: colors.danger,
     fontSize: 14,
     textAlign: "center",
   },
   backToExplore: {
     marginTop: 16,
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
     paddingHorizontal: 20,
     paddingVertical: 11,
     borderRadius: 9,
   },
   backToExploreText: {
-    color: "#FFFFFF",
+    color: colors.onPrimary,
     fontSize: 13,
     fontWeight: "700",
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};

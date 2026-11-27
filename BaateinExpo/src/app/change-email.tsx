@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -17,8 +17,12 @@ import { showCustomAlert } from "../components/custom-alert";
 
 import { useAuth } from "../context/AuthContext";
 import { requestEmailChange } from "../services/authService";
+import { useAppTheme } from "@/context/ThemeContext";
+import type { Palette } from "@/constants/palette";
 
 export default function ChangeEmailScreen() {
+  const styles = useStyles();
+  const { colors } = useAppTheme();
   const router = useRouter();
   const { user } = useAuth();
 
@@ -82,7 +86,7 @@ export default function ChangeEmailScreen() {
       >
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backButton}>
-            <ArrowLeft size={23} color="#171717" />
+            <ArrowLeft size={23} color={colors.foreground} />
           </Pressable>
 
           <Text style={styles.headerTitle}>Email Address</Text>
@@ -98,7 +102,7 @@ export default function ChangeEmailScreen() {
           {emailSent ? (
             <View style={styles.successCard}>
               <View style={styles.successIcon}>
-                <Mail size={30} color="#315EFB" />
+                <Mail size={30} color={colors.primary} />
               </View>
 
               <Text style={styles.successTitle}>Verification email sent</Text>
@@ -131,7 +135,7 @@ export default function ChangeEmailScreen() {
             <>
               <View style={styles.intro}>
                 <View style={styles.iconCircle}>
-                  <Mail size={28} color="#315EFB" />
+                  <Mail size={28} color={colors.primary} />
                 </View>
 
                 <Text style={styles.title}>Change your email</Text>
@@ -153,12 +157,12 @@ export default function ChangeEmailScreen() {
                 <Text style={styles.fieldLabel}>NEW EMAIL ADDRESS</Text>
 
                 <View style={styles.inputWrapper}>
-                  <Mail size={19} color="#888" />
+                  <Mail size={19} color={colors.gray500} />
 
                   <TextInput
                     style={styles.input}
                     placeholder="Enter new email address"
-                    placeholderTextColor="#999"
+                    placeholderTextColor={colors.gray400}
                     value={newEmail}
                     onChangeText={setNewEmail}
                     keyboardType="email-address"
@@ -173,12 +177,12 @@ export default function ChangeEmailScreen() {
                 <Text style={styles.fieldLabel}>CURRENT PASSWORD</Text>
 
                 <View style={styles.inputWrapper}>
-                  <LockKeyhole size={19} color="#888" />
+                  <LockKeyhole size={19} color={colors.gray500} />
 
                   <TextInput
                     style={styles.input}
                     placeholder="Enter your current password"
-                    placeholderTextColor="#999"
+                    placeholderTextColor={colors.gray400}
                     value={currentPassword}
                     onChangeText={setCurrentPassword}
                     secureTextEntry
@@ -201,10 +205,10 @@ export default function ChangeEmailScreen() {
                 disabled={isLoading}
               >
                 {isLoading ? (
-                  <ActivityIndicator color="#fff" />
+                  <ActivityIndicator color={colors.onPrimary} />
                 ) : (
                   <>
-                    <Send size={18} color="#fff" />
+                    <Send size={18} color={colors.onPrimary} />
                     <Text style={styles.primaryButtonText}>
                       Send Verification Link
                     </Text>
@@ -219,13 +223,13 @@ export default function ChangeEmailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) => StyleSheet.create({
   flex: {
     flex: 1,
   },
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: colors.background,
   },
   header: {
     height: 58,
@@ -234,7 +238,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     borderBottomWidth: 1,
-    borderBottomColor: "#EEEEEE",
+    borderBottomColor: colors.gray200,
   },
   backButton: {
     width: 40,
@@ -244,7 +248,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: "700",
-    color: "#171717",
+    color: colors.foreground,
   },
   headerSpacer: {
     width: 40,
@@ -263,7 +267,7 @@ const styles = StyleSheet.create({
     width: 68,
     height: 68,
     borderRadius: 22,
-    backgroundColor: "#EAF0FF",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 18,
@@ -271,19 +275,19 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 23,
     fontWeight: "800",
-    color: "#171717",
+    color: colors.foreground,
     textAlign: "center",
   },
   description: {
     fontSize: 14,
-    color: "#777",
+    color: colors.gray500,
     textAlign: "center",
     lineHeight: 22,
     marginTop: 9,
     maxWidth: 320,
   },
   currentEmailCard: {
-    backgroundColor: "#F0F0F0",
+    backgroundColor: colors.gray100,
     borderRadius: 13,
     padding: 16,
     marginBottom: 24,
@@ -291,23 +295,23 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#777",
+    color: colors.gray500,
     letterSpacing: 0.8,
     marginBottom: 10,
   },
   currentEmail: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#222",
+    color: colors.foreground,
   },
   inputGroup: {
     marginBottom: 22,
   },
   inputWrapper: {
     minHeight: 54,
-    backgroundColor: "#fff",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#E5E5E5",
+    borderColor: colors.gray200,
     borderRadius: 13,
     paddingHorizontal: 15,
     flexDirection: "row",
@@ -316,18 +320,18 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: 14,
-    color: "#171717",
+    color: colors.foreground,
     paddingVertical: 14,
     paddingLeft: 11,
   },
   helperText: {
     fontSize: 12,
-    color: "#888",
+    color: colors.gray500,
     marginTop: 8,
   },
   primaryButton: {
     height: 54,
-    backgroundColor: "#315EFB",
+    backgroundColor: colors.primary,
     borderRadius: 13,
     flexDirection: "row",
     alignItems: "center",
@@ -339,24 +343,24 @@ const styles = StyleSheet.create({
     opacity: 0.65,
   },
   primaryButtonText: {
-    color: "#fff",
+    color: colors.onPrimary,
     fontSize: 15,
     fontWeight: "700",
   },
   successCard: {
-    backgroundColor: "#fff",
+    backgroundColor: colors.surface,
     borderRadius: 18,
     padding: 23,
     alignItems: "center",
     marginTop: 35,
     borderWidth: 1,
-    borderColor: "#EEEEEE",
+    borderColor: colors.gray200,
   },
   successIcon: {
     width: 68,
     height: 68,
     borderRadius: 22,
-    backgroundColor: "#EAF0FF",
+    backgroundColor: colors.gray100,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 20,
@@ -364,24 +368,24 @@ const styles = StyleSheet.create({
   successTitle: {
     fontSize: 21,
     fontWeight: "800",
-    color: "#171717",
+    color: colors.foreground,
     textAlign: "center",
   },
   successDescription: {
     fontSize: 14,
-    color: "#777",
+    color: colors.gray500,
     marginTop: 14,
   },
   pendingEmail: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#315EFB",
+    color: colors.primary,
     marginTop: 7,
     textAlign: "center",
   },
   infoText: {
     fontSize: 13,
-    color: "#777",
+    color: colors.gray500,
     lineHeight: 21,
     textAlign: "center",
     marginTop: 18,
@@ -391,11 +395,16 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     paddingHorizontal: 20,
     borderRadius: 11,
-    backgroundColor: "#EAF0FF",
+    backgroundColor: colors.gray100,
   },
   secondaryButtonText: {
-    color: "#315EFB",
+    color: colors.primary,
     fontSize: 14,
     fontWeight: "700",
   },
 });
+
+const useStyles = () => {
+  const { colors } = useAppTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+};
