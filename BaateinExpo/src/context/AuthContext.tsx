@@ -14,6 +14,7 @@ import {
   loginUser,
   logoutUser,
   getCurrentUser,
+  verifySignupOtp as verifySignupOtpService,
 } from "../services/authService";
 
 import api, { clearAuthToken, getAuthToken } from "../services/api";
@@ -33,7 +34,8 @@ interface AuthContextType {
   updateUser: (updatedData: Partial<AuthUser>) => void;
 
   login: (email: string, password: string) => Promise<void>;
-  signup: (username: string, email: string, password: string) => Promise<void>;
+  signup: (username: string, email: string, password: string) => Promise<string>;
+  verifySignup: (email: string, otp: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -274,6 +276,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password,
     });
 
+    return response.email;
+  };
+
+  const verifySignup = async (email: string, otp: string) => {
+    const response = await verifySignupOtpService(email, otp);
     setUser(response.user);
   };
 
@@ -318,6 +325,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         login,
         signup,
+        verifySignup,
         logout,
       }}
     >

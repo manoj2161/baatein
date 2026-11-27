@@ -14,11 +14,18 @@ export interface AuthUser {
 }
 
 // AUTH RESPONSE
-interface AuthResponse {
-  message: string;
-  token: string;
-  user: AuthUser;
-}
+interface AuthResponse { message: string; token: string; user: AuthUser; }
+interface SignupResponse { message: string; requiresOtp: true; email: string; }
+export const verifySignupOtp = async (email: string, otp: string): Promise<AuthResponse> => {
+  const response = await api.post<AuthResponse>("/auth/signup/verify-otp", { email: email.trim().toLowerCase(), otp });
+  await saveAuthToken(response.data.token);
+  return response.data;
+};
+export const resendSignupOtp = async (email: string) => (await api.post("/auth/signup/resend-otp", { email: email.trim().toLowerCase() })).data;
+export const requestPasswordReset = async (email: string) => (await api.post("/auth/forgot-password", { email: email.trim().toLowerCase() })).data;
+export const resendPasswordResetOtp = async (email: string) => (await api.post("/auth/forgot-password/resend-otp", { email: email.trim().toLowerCase() })).data;
+export const verifyPasswordResetOtp = async (email: string, otp: string): Promise<{ resetToken: string }> => (await api.post("/auth/forgot-password/verify-otp", { email: email.trim().toLowerCase(), otp })).data;
+export const resetPassword = async (email: string, resetToken: string, newPassword: string) => (await api.post("/auth/reset-password", { email: email.trim().toLowerCase(), resetToken, newPassword })).data;
 
 // PROFILE UPDATE DATA
 export interface UpdateProfileData {
@@ -35,15 +42,8 @@ export interface EmailChangeResponse {
 }
 
 // SIGNUP
-export const signupUser = async (data: {
-  username: string;
-  email: string;
-  password: string;
-}): Promise<AuthResponse> => {
-  const response = await api.post<AuthResponse>("/auth/signup", data);
-
-  await saveAuthToken(response.data.token);
-
+export const signupUser = async (data: { username: string; email: string; password: string; }): Promise<SignupResponse> => {
+  const response = await api.post<SignupResponse>("/auth/signup", data);
   return response.data;
 };
 

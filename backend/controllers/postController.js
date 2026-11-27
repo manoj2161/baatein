@@ -116,12 +116,15 @@ export const createPost = async (req, res) => {
   }
 };
 
+
 // GET HOME FEED
 export const getFeed = async (req, res) => {
   try {
     const { page, limit, skip } = getPagination(req.query);
 
-    const user = await User.findById(req.user._id).select("following").lean();
+    const user = await User.findById(req.user._id)
+      .select("following")
+      .lean();
 
     if (!user) {
       return res.status(404).json({
@@ -129,11 +132,24 @@ export const getFeed = async (req, res) => {
       });
     }
 
+    // Get users followed by the current user.
     const followingIds = user.following || [];
 
+    // Find private accounts that the current user does not follow.
+    const hiddenOwnerIds = await User.distinct("_id", {
+      "privacySettings.privateAccount": true,
+      followers: { $ne: req.user._id },
+      _id: { $ne: req.user._id },
+    });
+
+    // Include:
+    // 1. Your own posts.
+    // 2. Posts from people you follow.
+    // 3. Posts from other public accounts.
+    // Exclude private accounts you do not follow.
     const posts = await Post.find({
       user: {
-        $in: [...followingIds, req.user._id],
+        $nin: hiddenOwnerIds,
       },
     })
       .populate("user", "username profilePicture")

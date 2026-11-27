@@ -86,6 +86,10 @@ export default function LoginScreen() {
               autoCapitalize="none"
             />
 
+            <TouchableOpacity onPress={() => router.push("/forgot-password")} style={{ alignSelf: "flex-end", marginBottom: 18 }}>
+              <Text style={{ color: colors.primary, fontWeight: "600" }}>Forgot password?</Text>
+            </TouchableOpacity>
+
             <TouchableOpacity
               style={[styles.loginButton, isLoading && styles.disabledButton]}
               onPress={handleLogin}

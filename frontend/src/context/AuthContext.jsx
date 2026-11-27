@@ -1,5 +1,4 @@
 import { createContext, useContext, useEffect, useState } from "react";
-
 import { io } from "socket.io-client";
 import api from "../api/axios";
 
@@ -254,8 +253,13 @@ export const AuthProvider = ({ children }) => {
   };
 
   // RESET PASSWORD AFTER OTP VERIFICATION.
-  const resetPassword = async (formData) => {
-    const response = await api.post("/auth/reset-password", formData);
+  const resetPassword = async ({ email, resetToken, newPassword }) => {
+    const response = await api.post("/auth/reset-password", {
+      email,
+      resetToken,
+      newPassword,
+    });
+
     return response.data;
   };
 

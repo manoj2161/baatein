@@ -1,7 +1,8 @@
 import { useMemo, useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
+  FlatList,
   Pressable,
+  RefreshControl,
   StyleSheet,
   Text,
   View,
@@ -9,6 +10,7 @@ import {
 
 import { getFeed } from "../../services/postService";
 import FeedPost from "./FeedPost";
+import { FeedSkeleton } from "../Skeleton";
 import { useAppTheme } from "@/context/ThemeContext";
 import type { Palette } from "@/constants/palette";
 
@@ -20,9 +22,12 @@ interface Post {
 interface FeedProps {
   refreshKey: number;
   onRefreshComplete: () => void;
+  ListHeaderComponent?: React.ReactElement;
+  refreshing?: boolean;
+  onRefresh?: () => void;
 }
 
-export default function Feed({ refreshKey, onRefreshComplete }: FeedProps) {
+export default function Feed({ refreshKey, onRefreshComplete, ListHeaderComponent, refreshing = false, onRefresh }: FeedProps) {
   const styles = useStyles();
   const { colors } = useAppTheme();
 
@@ -32,24 +37,17 @@ export default function Feed({ refreshKey, onRefreshComplete }: FeedProps) {
 
   const loadFeed = useCallback(async () => {
     try {
-      // Show the full loading screen only during initial loading.
-      if (posts.length === 0) {
-        setLoading(true);
-      }
-
       setError("");
-
       const data = await getFeed();
-      setPosts(data);
+      setPosts(Array.isArray(data) ? data : []);
     } catch (err: any) {
       console.error("Feed loading failed:", err);
-
       setError(err.response?.data?.message || "Unable to load feed.");
     } finally {
       setLoading(false);
       onRefreshComplete();
     }
-  }, [posts.length, onRefreshComplete]);
+  }, [onRefreshComplete]);
 
   useEffect(() => {
     loadFeed();
@@ -59,53 +57,63 @@ export default function Feed({ refreshKey, onRefreshComplete }: FeedProps) {
     setPosts((previous) => previous.filter((post) => post._id !== postId));
   };
 
-  if (loading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={styles.loadingText}>Loading posts...</Text>
-      </View>
-    );
-  }
-
-  if (error && posts.length === 0) {
-    return (
-      <View style={styles.messageContainer}>
-        <Text style={styles.errorText}>{error}</Text>
-
-        <Pressable style={styles.retryButton} onPress={loadFeed}>
-          <Text style={styles.retryText}>Retry</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
-  if (posts.length === 0) {
-    return (
-      <View style={styles.emptyContainer}>
-        <Text style={styles.emptyTitle}>No posts yet</Text>
-        <Text style={styles.emptyText}>Follow people to see their posts.</Text>
-      </View>
-    );
-  }
+  const emptyContent = loading ? (
+    <FeedSkeleton />
+  ) : error ? (
+    <View style={styles.messageContainer}>
+      <Text style={styles.errorText}>{error}</Text>
+      <Pressable style={styles.retryButton} onPress={loadFeed}>
+        <Text style={styles.retryText}>Retry</Text>
+      </Pressable>
+    </View>
+  ) : (
+    <View style={styles.emptyContainer}>
+      <Text style={styles.emptyTitle}>No posts yet</Text>
+      <Text style={styles.emptyText}>Follow people to see their posts.</Text>
+    </View>
+  );
 
   return (
-    <View style={styles.container}>
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
-      {posts.map((post) => (
-        <FeedPost key={post._id} post={post} onDelete={handleDelete} />
-      ))}
-    </View>
+    <FlatList
+      data={posts}
+      keyExtractor={(item) => item._id}
+      renderItem={({ item }) => <FeedPost post={item} onDelete={handleDelete} />}
+      ListHeaderComponent={
+        <>
+          {ListHeaderComponent}
+          {error && posts.length > 0 ? (
+            <Text style={styles.errorText}>{error}</Text>
+          ) : null}
+        </>
+      }
+      ListEmptyComponent={emptyContent}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh || loadFeed}
+          colors={[colors.primary]}
+          tintColor={colors.primary}
+        />
+      }
+      contentContainerStyle={[
+        styles.listContent,
+        posts.length === 0 && styles.emptyListContent,
+      ]}
+      showsVerticalScrollIndicator={false}
+      initialNumToRender={3}
+      maxToRenderPerBatch={3}
+      windowSize={5}
+      removeClippedSubviews
+      onEndReachedThreshold={0.5}
+    />
   );
 }
 
 const createStyles = (colors: Palette) =>
   StyleSheet.create({
-    container: {
-      width: "100%",
-      marginTop: 18,
-    },
+    container: { width: "100%", marginTop: 18 },
+    listContent: { paddingBottom: 35 },
+    emptyListContent: { flexGrow: 1 },
     loadingContainer: {
       paddingVertical: 35,
       alignItems: "center",

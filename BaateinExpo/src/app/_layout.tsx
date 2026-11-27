@@ -14,6 +14,7 @@ import { StatusBar } from "expo-status-bar";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { ThemeProvider, useAppTheme } from "@/context/ThemeContext";
 import { CustomAlertProvider } from "../components/custom-alert";
+import NetworkStatusBanner from "../components/NetworkStatusBanner";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -27,7 +28,7 @@ function AuthNavigation() {
     if (isLoading) return;
 
     const currentRoute = segments[0];
-    const isAuthScreen = currentRoute === "login" || currentRoute === "signup";
+    const isAuthScreen = ["login", "signup", "verify-signup-otp", "forgot-password", "verify-reset-otp", "reset-password"].includes(String(currentRoute));
 
     if (!user && !isAuthScreen) {
       router.replace("/login");
@@ -48,6 +49,10 @@ function AuthNavigation() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="login" />
       <Stack.Screen name="signup" />
+      <Stack.Screen name="verify-signup-otp" />
+      <Stack.Screen name="forgot-password" />
+      <Stack.Screen name="verify-reset-otp" />
+      <Stack.Screen name="reset-password" />
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="discover" />
       <Stack.Screen name="search" />
@@ -86,6 +91,7 @@ function ThemedApp() {
     <NavigationThemeProvider value={navigationTheme}>
       <StatusBar style={isDark ? "light" : "dark"} />
       <CustomAlertProvider>
+        <NetworkStatusBanner />
         <AuthNavigation />
       </CustomAlertProvider>
     </NavigationThemeProvider>

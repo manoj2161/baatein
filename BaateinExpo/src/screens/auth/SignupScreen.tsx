@@ -44,11 +44,12 @@ export default function SignupScreen() {
     try {
       setIsLoading(true);
 
-      await signup(
+      const pendingEmail = await signup(
         username.trim().toLowerCase(),
         email.trim().toLowerCase(),
         password,
       );
+      router.replace({ pathname: "/verify-signup-otp", params: { email: pendingEmail } });
     } catch (error: any) {
       console.log("========== SIGNUP ERROR ==========");
       console.log("Error message:", error.message);
@@ -57,12 +58,13 @@ export default function SignupScreen() {
       console.log("Full error:", error);
       console.log("==================================");
 
-      const message =
-        error.response?.data?.message ||
-        error.message ||
-        "Unable to create your account.";
-
-      showCustomAlert("Signup failed", message);
+      const message = error.response?.data?.message || error.message || "Unable to create your account.";
+      if (error.response?.data?.requiresVerification && error.response?.data?.email) {
+        showCustomAlert("Verification required", "A registration is already pending. Enter the OTP sent to your email.");
+        router.replace({ pathname: "/verify-signup-otp", params: { email: error.response.data.email } });
+      } else {
+        showCustomAlert("Signup failed", message);
+      }
     } finally {
       setIsLoading(false);
     }
