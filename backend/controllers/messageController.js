@@ -4,6 +4,7 @@ import Conversation from "../models/Conversation.js";
 import Message from "../models/Message.js";
 import User from "../models/User.js";
 import cloudinary from "../config/cloudinary.js";
+import sendPushNotification from "../utils/sendPushNotification.js";
 
 // UPLOAD MESSAGE MEDIA TO CLOUDINARY
 const uploadMessageMedia = (file) => {
@@ -51,7 +52,6 @@ const getOtherParticipantId = (conversation, currentUserId) => {
 };
 
 // GET ACTIVE OR ARCHIVED CONVERSATIONS
-// Uses batched queries to avoid N+1 database requests.
 const getConversationList = async (userId, archived = false) => {
   const conversationFilter = {
     participants: userId,
@@ -80,7 +80,6 @@ const getConversationList = async (userId, archived = false) => {
     ).values(),
   ];
 
-  // Fetch the current user's blocked list and users who blocked them.
   const [currentUser, usersWhoBlockedCurrentUser] = await Promise.all([
     User.findById(userId).select("blockedUsers").lean(),
     User.find({
@@ -99,7 +98,6 @@ const getConversationList = async (userId, archived = false) => {
     blockedIds.add(user._id.toString());
   });
 
-  // Fetch unread counts for all conversations in one aggregation.
   const unreadResults = await Message.aggregate([
     {
       $match: {
@@ -121,7 +119,6 @@ const getConversationList = async (userId, archived = false) => {
     unreadResults.map((item) => [item._id.toString(), item.unreadCount]),
   );
 
-  // Find conversations whose latest message is hidden from this user.
   const hiddenLastMessageConversationIds = conversations
     .filter((conversation) => {
       const otherId = getOtherParticipantId(conversation, userId);
@@ -137,7 +134,6 @@ const getConversationList = async (userId, archived = false) => {
     })
     .map((conversation) => conversation._id);
 
-  // Fetch the latest visible message for all affected conversations together.
   const visibleLastMessages =
     hiddenLastMessageConversationIds.length > 0
       ? await Message.aggregate([
@@ -206,9 +202,7 @@ export const createConversation = async (req, res) => {
       !mongoose.Types.ObjectId.isValid(userId) ||
       userId.toString() === currentUserId.toString()
     ) {
-      return res.status(400).json({
-        message: "Invalid user",
-      });
+      return res.status(400).json({ message: "Invalid user" });
     }
 
     const otherUser = await User.findById(userId).select(
@@ -216,9 +210,7 @@ export const createConversation = async (req, res) => {
     );
 
     if (!otherUser) {
-      return res.status(404).json({
-        message: "User not found",
-      });
+      return res.status(404).json({ message: "User not found" });
     }
 
     if (await isBlockedBetweenUsers(currentUserId, userId)) {
@@ -284,7 +276,6 @@ export const createConversation = async (req, res) => {
 export const getConversations = async (req, res) => {
   try {
     const conversations = await getConversationList(req.user._id, false);
-
     return res.status(200).json({ conversations });
   } catch (error) {
     console.error("Get conversations error:", error);
@@ -299,7 +290,6 @@ export const getConversations = async (req, res) => {
 export const getArchivedConversations = async (req, res) => {
   try {
     const conversations = await getConversationList(req.user._id, true);
-
     return res.status(200).json({ conversations });
   } catch (error) {
     console.error("Get archived conversations error:", error);
@@ -417,9 +407,7 @@ export const getMessages = async (req, res) => {
     const { conversationId } = req.params;
 
     if (!mongoose.Types.ObjectId.isValid(conversationId)) {
-      return res.status(400).json({
-        message: "Invalid conversation ID",
-      });
+      return res.status(400).json({ message: "Invalid conversation ID" });
     }
 
     const conversation = await Conversation.findOne({
@@ -479,9 +467,7 @@ export const sendMessage = async (req, res) => {
     const { conversationId } = req.params;
 
     if (!mongoose.Types.ObjectId.isValid(conversationId)) {
-      return res.status(400).json({
-        message: "Invalid conversation ID",
-      });
+      return res.status(400).json({ message: "Invalid conversation ID" });
     }
 
     if (text.length > 5000) {
@@ -522,13 +508,11 @@ export const sendMessage = async (req, res) => {
     }
 
     const recipient = await User.findById(otherUserId).select(
-      "followers privacySettings",
+      "username followers privacySettings pushTokens",
     );
 
     if (!recipient) {
-      return res.status(404).json({
-        message: "User not found",
-      });
+      return res.status(404).json({ message: "User not found" });
     }
 
     const followsRecipient = (recipient.followers || []).some(
@@ -577,6 +561,7 @@ export const sendMessage = async (req, res) => {
 
     await newMessage.populate("sender", "username profilePicture");
 
+    // Existing Socket.IO event.
     const io = req.app.get("io");
 
     if (io) {
@@ -585,12 +570,53 @@ export const sendMessage = async (req, res) => {
       });
     }
 
+    // Send push notification to the recipient's registered devices.
+    try {
+      const pushTokens = (recipient.pushTokens || [])
+        .map((item) => item.token)
+        .filter(Boolean);
+
+      if (pushTokens.length > 0) {
+        const senderName = newMessage.sender?.username || "Someone";
+
+        let notificationBody = text;
+
+        if (!notificationBody) {
+          notificationBody =
+            mediaType === "video" ? "Sent you a video" : "Sent you a photo";
+        }
+
+        if (notificationBody.length > 120) {
+          notificationBody = `${notificationBody.substring(0, 117)}...`;
+        }
+
+        await sendPushNotification({
+          tokens: pushTokens,
+          title: `New message from ${senderName}`,
+          body: notificationBody,
+          data: {
+            type: "message",
+            conversationId: conversation._id.toString(),
+            senderId: currentUserId.toString(),
+            senderUsername: senderName,
+          },
+        });
+
+        console.log(
+          `Message push notification processed for ${recipient.username}`,
+        );
+      } else {
+        console.log(`No registered push tokens for ${recipient.username}`);
+      }
+    } catch (pushError) {
+      console.error("Message push notification error:", pushError);
+    }
+
     return res.status(201).json({
       message: "Message sent successfully",
       newMessage,
     });
   } catch (error) {
-    // Remove uploaded media if message creation failed.
     if (uploadedMedia?.public_id) {
       try {
         await cloudinary.uploader.destroy(uploadedMedia.public_id, {
