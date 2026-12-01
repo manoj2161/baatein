@@ -3,10 +3,16 @@ import React, {
   useContext,
   useEffect,
   useState,
+  useRef,
   ReactNode,
 } from "react";
 
+import { Platform } from "react-native";
 import { io, Socket } from "socket.io-client";
+
+import * as Notifications from "expo-notifications";
+import * as Device from "expo-device";
+import Constants from "expo-constants";
 
 import {
   AuthUser,
@@ -34,7 +40,11 @@ interface AuthContextType {
   updateUser: (updatedData: Partial<AuthUser>) => void;
 
   login: (email: string, password: string) => Promise<void>;
-  signup: (username: string, email: string, password: string) => Promise<string>;
+  signup: (
+    username: string,
+    email: string,
+    password: string,
+  ) => Promise<string>;
   verifySignup: (email: string, otp: string) => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -51,7 +61,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [onlineUsers, setOnlineUsers] = useState<Set<string>>(new Set());
 
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
+
   const [notificationUnreadCount, setNotificationUnreadCount] = useState(0);
+
+  // Store the registered push token for logout.
+  const registeredPushToken = useRef<string | null>(null);
 
   // RESTORE LOGIN SESSION
   useEffect(() => {
@@ -77,6 +91,91 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
   };
 
+  // REGISTER DEVICE FOR PUSH NOTIFICATIONS
+  useEffect(() => {
+    if (!user?._id || isLoading) return;
+
+    let cancelled = false;
+
+    const registerForPushNotifications = async () => {
+      try {
+        // Push notifications require a physical device.
+        if (!Device.isDevice) {
+          console.log("Push notifications require a physical device.");
+          return;
+        }
+
+        if (Platform.OS !== "android" && Platform.OS !== "ios") {
+          return;
+        }
+
+        // Create Android notification channel.
+        if (Platform.OS === "android") {
+          await Notifications.setNotificationChannelAsync("default", {
+            name: "Default",
+            importance: Notifications.AndroidImportance.MAX,
+            vibrationPattern: [0, 250, 250, 250],
+            lightColor: "#315efb",
+          });
+        }
+
+        // Check notification permissions.
+        let { status } = await Notifications.getPermissionsAsync();
+
+        if (status !== "granted") {
+          const permission = await Notifications.requestPermissionsAsync();
+
+          status = permission.status;
+        }
+
+        if (status !== "granted") {
+          console.log("Push notification permission was not granted.");
+          return;
+        }
+
+        // Get EAS project ID.
+        const projectId =
+          Constants.expoConfig?.extra?.eas?.projectId ??
+          Constants.easConfig?.projectId;
+
+        if (!projectId) {
+          console.error("EAS project ID is missing.");
+          return;
+        }
+
+        // Generate Expo push token.
+        const tokenResponse = await Notifications.getExpoPushTokenAsync({
+          projectId,
+        });
+
+        const pushToken = tokenResponse.data;
+
+        if (cancelled) return;
+
+        // Register token with Baatein backend.
+        await api.post("/push/register", {
+          token: pushToken,
+          platform: Platform.OS,
+          deviceId: Device.osInternalBuildId ?? Device.modelId ?? null,
+        });
+
+        if (!cancelled) {
+          registeredPushToken.current = pushToken;
+
+          console.log("Push notification token registered successfully.");
+        }
+      } catch (error) {
+        console.error("Push notification registration failed:", error);
+      }
+    };
+
+    registerForPushNotifications();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?._id, isLoading]);
+
   // LOAD UNREAD MESSAGE COUNTS
   useEffect(() => {
     if (!user?._id) {
@@ -89,6 +188,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const loadUnreadCounts = async () => {
       try {
         const response = await api.get("/messages/conversations");
+
         const conversations = response.data.conversations || [];
 
         const counts: Record<string, number> = {};
@@ -263,6 +363,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [user?._id]);
 
+  // TOTAL UNREAD MESSAGE COUNT
   const totalUnreadCount = Object.values(unreadCounts).reduce(
     (total, count) => total + count,
     0,
@@ -279,6 +380,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return response.email;
   };
 
+  // VERIFY SIGNUP
   const verifySignup = async (email: string, otp: string) => {
     const response = await verifySignupOtpService(email, otp);
     setUser(response.user);
@@ -297,6 +399,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // LOGOUT
   const logout = async () => {
     try {
+      // Remove this device's push token before logging out.
+      const pushToken = registeredPushToken.current;
+
+      if (pushToken) {
+        try {
+          await api.delete("/push/remove", {
+            data: { token: pushToken },
+          });
+
+          registeredPushToken.current = null;
+        } catch (error) {
+          console.error("Failed to remove push token:", error);
+        }
+      }
+
       await logoutUser();
     } finally {
       setUser(null);

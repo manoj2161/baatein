@@ -24,6 +24,7 @@ import messageRoutes from "./routes/messageRoutes.js";
 import unsentRoutes from "./routes/unsentRoutes.js";
 import privacyRoutes from "./routes/privacyRoutes.js";
 
+import pushRoutes from "./routes/pushRoutes.js";
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
 const app = express();
@@ -100,7 +101,7 @@ app.use("/api/reels", reelRoutes);
 
 // THE UNSENT
 app.use("/api/unsent", unsentRoutes);
-
+app.use("/api/push", pushRoutes);
 // HEALTH CHECK
 app.get("/", (req, res) => {
   res.send("Baatein API is running");

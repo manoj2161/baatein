@@ -48,7 +48,16 @@
       "expo-video",
       "expo-font",
       "expo-web-browser",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Baatein needs access to your photos so you can share images and videos.",
+          "cameraPermission": "Baatein needs camera access so you can capture photos and videos.",
+          "microphonePermission": "Baatein needs microphone access to record videos with sound.",
+          "cameraRollPermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

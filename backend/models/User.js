@@ -112,6 +112,28 @@ const userSchema = new mongoose.Schema(
       },
     ],
 
+    pushTokens: [
+      {
+        token: {
+          type: String,
+          required: true,
+        },
+        platform: {
+          type: String,
+          enum: ["android", "ios"],
+          default: "android",
+        },
+        deviceId: {
+          type: String,
+          default: null,
+        },
+        updatedAt: {
+          type: Date,
+          default: Date.now,
+        },
+      },
+    ],
+
     privacySettings: {
       privateAccount: { type: Boolean, default: false },
       hideFollowersList: { type: Boolean, default: false },
