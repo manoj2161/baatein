@@ -1,3 +1,4 @@
+
 import { useMemo, useState } from "react";
 import {
   View,
@@ -6,6 +7,7 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
+  Linking,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -28,6 +30,9 @@ import { useAuth } from "../context/AuthContext";
 import { useAppTheme } from "@/context/ThemeContext";
 import type { Palette } from "@/constants/palette";
 
+const PRIVACY_POLICY_URL =
+  "https://baatein-unsent.vercel.app/privacy-policy";
+
 const THEME_OPTIONS = [
   { value: "light" as const, label: "Light", Icon: Sun },
   { value: "dark" as const, label: "Dark", Icon: Moon },
@@ -41,35 +46,59 @@ export default function SettingsScreen() {
 
   const [loggingOut, setLoggingOut] = useState(false);
 
+  const openPrivacyPolicy = async () => {
+    try {
+      await Linking.openURL(PRIVACY_POLICY_URL);
+    } catch (error) {
+      showCustomAlert(
+        "Unable to open link",
+        "Please try again later."
+      );
+    }
+  };
+
   const handleLogout = () => {
-    showCustomAlert("Log out", "Are you sure you want to log out of Baatein?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Log out",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            setLoggingOut(true);
-            await logout();
-            router.replace("/login");
-          } catch (error) {
-            showCustomAlert("Error", "Unable to log out. Please try again.");
-          } finally {
-            setLoggingOut(false);
-          }
+    showCustomAlert(
+      "Log out",
+      "Are you sure you want to log out of Baatein?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Log out",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              setLoggingOut(true);
+              await logout();
+              router.replace("/login");
+            } catch (error) {
+              showCustomAlert(
+                "Error",
+                "Unable to log out. Please try again."
+              );
+            } finally {
+              setLoggingOut(false);
+            }
+          },
         },
-      },
-    ]);
+      ]
+    );
   };
 
   const showComingSoon = (feature: string) => {
-    showCustomAlert(feature, `${feature} settings will be available soon.`);
+    showCustomAlert(
+      feature,
+      `${feature} settings will be available soon.`
+    );
   };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backButton}>
+        <Pressable
+          onPress={() => router.back()}
+          style={styles.backButton}
+        >
           <ArrowLeft size={22} color={colors.foreground} />
         </Pressable>
 
@@ -95,10 +124,14 @@ export default function SettingsScreen() {
             <Text style={styles.accountName}>
               {user?.fullName || user?.username || "Baatein User"}
             </Text>
+
             <Text style={styles.accountUsername}>
               @{user?.username || "username"}
             </Text>
-            <Text style={styles.accountEmail}>{user?.email || ""}</Text>
+
+            <Text style={styles.accountEmail}>
+              {user?.email || ""}
+            </Text>
           </View>
         </View>
 
@@ -129,7 +162,10 @@ export default function SettingsScreen() {
             return (
               <Pressable
                 key={value}
-                style={[styles.themeOption, active && styles.themeOptionActive]}
+                style={[
+                  styles.themeOption,
+                  active && styles.themeOptionActive,
+                ]}
                 onPress={() => setTheme(value)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
@@ -138,6 +174,7 @@ export default function SettingsScreen() {
                   size={18}
                   color={active ? colors.onPrimary : colors.gray700}
                 />
+
                 <Text
                   style={[
                     styles.themeOptionText,
@@ -163,9 +200,9 @@ export default function SettingsScreen() {
 
           <SettingItem
             icon={<Shield size={19} color={colors.primary} />}
-            title="Privacy"
-            subtitle="Manage your privacy preferences"
-            onPress={() => router.push("/privacy")}
+            title="Privacy Policy"
+            subtitle="Read Baatein's privacy policy"
+            onPress={openPrivacyPolicy}
           />
 
           <SettingItem
@@ -188,7 +225,10 @@ export default function SettingsScreen() {
         </View>
 
         <Pressable
-          style={[styles.logoutButton, loggingOut && styles.disabledButton]}
+          style={[
+            styles.logoutButton,
+            loggingOut && styles.disabledButton,
+          ]}
           onPress={handleLogout}
           disabled={loggingOut}
         >
@@ -202,7 +242,9 @@ export default function SettingsScreen() {
           )}
         </Pressable>
 
-        <Text style={styles.version}>Baatein · Version 1.0.0</Text>
+        <Text style={styles.version}>
+          Baatein · Version 1.0.0
+        </Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -221,12 +263,17 @@ function SettingItem({
 }) {
   const styles = useStyles();
   const { colors } = useAppTheme();
+
   return (
-    <Pressable style={styles.settingItem} onPress={onPress}>
+    <Pressable
+      style={styles.settingItem}
+      onPress={onPress}
+    >
       <View style={styles.settingIcon}>{icon}</View>
 
       <View style={styles.settingInfo}>
         <Text style={styles.settingTitle}>{title}</Text>
+
         <Text style={styles.settingSubtitle} numberOfLines={2}>
           {subtitle}
         </Text>
@@ -237,184 +284,185 @@ function SettingItem({
   );
 }
 
-const createStyles = (colors: Palette) => StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  header: {
-    height: 55,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    borderBottomWidth: 1,
-    borderBottomColor: colors.gray200,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    justifyContent: "center",
-  },
-  headerTitle: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 18,
-    fontWeight: "800",
-    color: colors.foreground,
-  },
-  headerSpacer: {
-    width: 40,
-  },
-  content: {
-    paddingHorizontal: 17,
-    paddingTop: 20,
-    paddingBottom: 35,
-  },
-  accountCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 14,
-    padding: 17,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    marginBottom: 27,
-    borderWidth: 1,
-    borderColor: colors.gray200,
-  },
-  avatar: {
-    width: 55,
-    height: 55,
-    borderRadius: 28,
-    backgroundColor: colors.gray100,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: {
-    color: colors.primary,
-    fontSize: 23,
-    fontWeight: "800",
-  },
-  accountInfo: {
-    flex: 1,
-  },
-  accountName: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: colors.foreground,
-  },
-  accountUsername: {
-    fontSize: 12,
-    color: colors.gray500,
-    marginTop: 3,
-  },
-  accountEmail: {
-    fontSize: 12,
-    color: colors.gray400,
-    marginTop: 3,
-  },
-  sectionTitle: {
-    fontSize: 11,
-    fontWeight: "800",
-    color: colors.gray400,
-    letterSpacing: 1,
-    marginBottom: 9,
-    marginLeft: 3,
-  },
-  section: {
-    backgroundColor: colors.surface,
-    borderRadius: 13,
-    marginBottom: 24,
-    borderWidth: 1,
-    borderColor: colors.gray200,
-    overflow: "hidden",
-  },
-  settingItem: {
-    minHeight: 76,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 13,
-    paddingVertical: 12,
-    gap: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.gray200,
-  },
-  settingIcon: {
-    width: 39,
-    height: 39,
-    borderRadius: 11,
-    backgroundColor: colors.gray100,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  settingInfo: {
-    flex: 1,
-  },
-  settingTitle: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.foreground,
-  },
-  settingSubtitle: {
-    fontSize: 11,
-    color: colors.gray500,
-    marginTop: 4,
-    lineHeight: 16,
-  },
-  themeSection: {
-    flexDirection: "row",
-    gap: 10,
-    marginBottom: 24,
-  },
-  themeOption: {
-    flex: 1,
-    height: 50,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: colors.gray200,
-    backgroundColor: colors.surface,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-  },
-  themeOptionActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  themeOptionText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.gray700,
-  },
-  themeOptionTextActive: {
-    color: colors.onPrimary,
-  },
-  logoutButton: {
-    height: 50,
-    borderRadius: 11,
-    backgroundColor: colors.dangerSoft,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 9,
-    marginTop: 3,
-  },
-  logoutText: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: colors.danger,
-  },
-  disabledButton: {
-    opacity: 0.6,
-  },
-  version: {
-    textAlign: "center",
-    color: colors.gray400,
-    fontSize: 11,
-    marginTop: 22,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    header: {
+      height: 55,
+      backgroundColor: colors.surface,
+      paddingHorizontal: 16,
+      flexDirection: "row",
+      alignItems: "center",
+      borderBottomWidth: 1,
+      borderBottomColor: colors.gray200,
+    },
+    backButton: {
+      width: 40,
+      height: 40,
+      justifyContent: "center",
+    },
+    headerTitle: {
+      flex: 1,
+      textAlign: "center",
+      fontSize: 18,
+      fontWeight: "800",
+      color: colors.foreground,
+    },
+    headerSpacer: {
+      width: 40,
+    },
+    content: {
+      paddingHorizontal: 17,
+      paddingTop: 20,
+      paddingBottom: 35,
+    },
+    accountCard: {
+      backgroundColor: colors.surface,
+      borderRadius: 14,
+      padding: 17,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
+      marginBottom: 27,
+      borderWidth: 1,
+      borderColor: colors.gray200,
+    },
+    avatar: {
+      width: 55,
+      height: 55,
+      borderRadius: 28,
+      backgroundColor: colors.gray100,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    avatarText: {
+      color: colors.primary,
+      fontSize: 23,
+      fontWeight: "800",
+    },
+    accountInfo: {
+      flex: 1,
+    },
+    accountName: {
+      fontSize: 16,
+      fontWeight: "800",
+      color: colors.foreground,
+    },
+    accountUsername: {
+      fontSize: 12,
+      color: colors.gray500,
+      marginTop: 3,
+    },
+    accountEmail: {
+      fontSize: 12,
+      color: colors.gray400,
+      marginTop: 3,
+    },
+    sectionTitle: {
+      fontSize: 11,
+      fontWeight: "800",
+      color: colors.gray400,
+      letterSpacing: 1,
+      marginBottom: 9,
+      marginLeft: 3,
+    },
+    section: {
+      backgroundColor: colors.surface,
+      borderRadius: 13,
+      marginBottom: 24,
+      borderWidth: 1,
+      borderColor: colors.gray200,
+      overflow: "hidden",
+    },
+    settingItem: {
+      minHeight: 76,
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 13,
+      paddingVertical: 12,
+      gap: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.gray200,
+    },
+    settingIcon: {
+      width: 39,
+      height: 39,
+      borderRadius: 11,
+      backgroundColor: colors.gray100,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    settingInfo: {
+      flex: 1,
+    },
+    settingTitle: {
+      fontSize: 13,
+      fontWeight: "700",
+      color: colors.foreground,
+    },
+    settingSubtitle: {
+      fontSize: 11,
+      color: colors.gray500,
+      marginTop: 4,
+      lineHeight: 16,
+    },
+    themeSection: {
+      flexDirection: "row",
+      gap: 10,
+      marginBottom: 24,
+    },
+    themeOption: {
+      flex: 1,
+      height: 50,
+      borderRadius: 11,
+      borderWidth: 1,
+      borderColor: colors.gray200,
+      backgroundColor: colors.surface,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+    },
+    themeOptionActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    themeOptionText: {
+      fontSize: 14,
+      fontWeight: "700",
+      color: colors.gray700,
+    },
+    themeOptionTextActive: {
+      color: colors.onPrimary,
+    },
+    logoutButton: {
+      height: 50,
+      borderRadius: 11,
+      backgroundColor: colors.dangerSoft,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 9,
+      marginTop: 3,
+    },
+    logoutText: {
+      fontSize: 14,
+      fontWeight: "800",
+      color: colors.danger,
+    },
+    disabledButton: {
+      opacity: 0.6,
+    },
+    version: {
+      textAlign: "center",
+      color: colors.gray400,
+      fontSize: 11,
+      marginTop: 22,
+    },
+  });
 
 const useStyles = () => {
   const { colors } = useAppTheme();

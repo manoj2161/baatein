@@ -12,6 +12,7 @@ import ExplorePeople from "./pages/ExplorePeople";
 import Unsent from "./pages/Unsent";
 import Create from "./pages/Create";
 import Settings from "./pages/Settings";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
 
 // Signup verification
 import VerifySignupOtp from "./pages/VerifySignupOtp";
@@ -45,6 +46,9 @@ function App() {
 
           <Route path="/reset-password" element={<ResetPassword />} />
         </Route>
+
+        {/* Public Privacy Policy */}
+        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
 
         {/* Protected Routes */}
         <Route element={<ProtectedRoute />}>
