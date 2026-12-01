@@ -14,14 +14,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import { VideoView, useVideoPlayer } from "expo-video";
 import {
-  Sparkles,
   ImagePlus,
   Video,
   X,
   Send,
-  CheckCircle2,
-  Image as ImageIcon,
-  Film,
   CircleCheck,
   AlertCircle,
 } from "lucide-react-native";
@@ -36,7 +32,6 @@ const MAX_VIDEO_SIZE = 100 * 1024 * 1024;
 type DialogType = "success" | "error" | null;
 
 function VideoPreview({ uri }: { uri: string }) {
-  const styles = useStyles();
   const player = useVideoPlayer(uri, (instance) => {
     instance.loop = true;
   });
@@ -44,7 +39,7 @@ function VideoPreview({ uri }: { uri: string }) {
   return (
     <VideoView
       player={player}
-      style={styles.previewMedia}
+      style={{ width: "100%", height: 300 }}
       nativeControls
       contentFit="contain"
     />
@@ -54,6 +49,7 @@ function VideoPreview({ uri }: { uri: string }) {
 export default function CreatePostScreen() {
   const styles = useStyles();
   const { colors } = useAppTheme();
+
   const [caption, setCaption] = useState("");
   const [media, setMedia] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [loading, setLoading] = useState(false);
@@ -171,19 +167,6 @@ export default function CreatePostScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.card}>
-          <View style={styles.sectionHeading}>
-            <View style={styles.headingIcon}>
-              <Sparkles size={21} color={colors.primary} />
-            </View>
-
-            <View style={{ flex: 1 }}>
-              <Text style={styles.sectionTitle}>Start with a thought</Text>
-              <Text style={styles.sectionSubtitle}>
-                Every post has a story behind it.
-              </Text>
-            </View>
-          </View>
-
           <TextInput
             value={caption}
             onChangeText={setCaption}
@@ -196,81 +179,54 @@ export default function CreatePostScreen() {
           />
 
           <View style={styles.characterCount}>
-            <Text style={styles.countText}>{caption.length} / 2200</Text>
-          </View>
-        </View>
-
-        <View style={styles.card}>
-          <View style={styles.mediaHeader}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.sectionTitle}>Your moment</Text>
-              <Text style={styles.sectionSubtitle}>
-                Add a photo or video to your post.
-              </Text>
-            </View>
-
-            <View style={styles.headingIcon}>
-              <ImageIcon size={20} color={colors.primary} />
-            </View>
+            <Text style={styles.countText}>{caption.length}/2200</Text>
           </View>
 
           {!media ? (
             <View style={styles.uploadArea}>
-              <View style={styles.uploadIcon}>
-                <ImagePlus size={34} color={colors.primary} />
-              </View>
+              <ImagePlus size={30} color={colors.gray400} />
 
-              <Text style={styles.uploadTitle}>Bring your moment to life</Text>
-
-              <Text style={styles.uploadDescription}>
-                Choose something from your device to share with your followers.
-              </Text>
+              <Text style={styles.uploadTitle}>Add photos or videos</Text>
 
               <View style={styles.pickerButtons}>
                 <Pressable
-                  style={styles.photoButton}
+                  style={styles.mediaButton}
                   onPress={() => chooseMedia("image")}
+                  disabled={loading}
                 >
-                  <ImagePlus size={18} color={colors.onPrimary} />
-                  <Text style={styles.photoButtonText}>Choose Photo</Text>
+                  <ImagePlus size={19} color={colors.primary} />
+                  <Text style={styles.mediaButtonText}>Photo</Text>
                 </Pressable>
 
+                <View style={styles.buttonDivider} />
+
                 <Pressable
-                  style={styles.videoButton}
+                  style={styles.mediaButton}
                   onPress={() => chooseMedia("video")}
+                  disabled={loading}
                 >
-                  <Video size={18} color={colors.gray700} />
-                  <Text style={styles.videoButtonText}>Choose Video</Text>
+                  <Video size={19} color={colors.primary} />
+                  <Text style={styles.mediaButtonText}>Video</Text>
                 </Pressable>
               </View>
 
               <Text style={styles.limitText}>
-                Images up to 10 MB · Videos up to 100 MB
+                Photo: 10 MB maximum · Video: 100 MB maximum
               </Text>
             </View>
           ) : (
             <View style={styles.selectedMedia}>
               <View style={styles.selectedHeader}>
                 <View style={styles.fileInfo}>
-                  <View style={styles.fileIcon}>
-                    {isVideo ? (
-                      <Film size={18} color={colors.primary} />
-                    ) : (
-                      <ImageIcon size={18} color={colors.primary} />
-                    )}
-                  </View>
+                  {isVideo ? (
+                    <Video size={18} color={colors.primary} />
+                  ) : (
+                    <ImagePlus size={18} color={colors.primary} />
+                  )}
 
-                  <View style={{ flex: 1 }}>
-                    <Text numberOfLines={1} style={styles.fileName}>
-                      {media.fileName || "Selected media"}
-                    </Text>
-
-                    <Text style={styles.fileSize}>
-                      {media.fileSize
-                        ? `${(media.fileSize / (1024 * 1024)).toFixed(2)} MB`
-                        : "Media selected"}
-                    </Text>
-                  </View>
+                  <Text numberOfLines={1} style={styles.fileName}>
+                    {media.fileName || "Selected media"}
+                  </Text>
                 </View>
 
                 <Pressable
@@ -294,26 +250,21 @@ export default function CreatePostScreen() {
                 )}
               </View>
 
-              <View style={styles.readyMessage}>
-                <CheckCircle2 size={16} color={colors.success} />
-                <Text style={styles.readyText}>Media ready to share</Text>
-              </View>
+              <Pressable
+                onPress={() => chooseMedia(isVideo ? "video" : "image")}
+                disabled={loading}
+                style={styles.changeMediaButton}
+              >
+                <Text style={styles.changeMediaText}>Change media</Text>
+              </Pressable>
             </View>
           )}
-        </View>
 
-        {error !== "" && (
-          <View style={styles.errorBox}>
-            <Text style={styles.errorText}>{error}</Text>
-          </View>
-        )}
-
-        <View style={styles.shareCard}>
-          <Text style={styles.shareTitle}>Ready to share your moment?</Text>
-
-          <Text style={styles.shareSubtitle}>
-            Your followers will be able to see your new post.
-          </Text>
+          {error !== "" && (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorText}>{error}</Text>
+            </View>
+          )}
 
           <Pressable
             onPress={handleSubmit}
@@ -335,7 +286,6 @@ export default function CreatePostScreen() {
         </View>
       </ScrollView>
 
-      {/* Custom Success / Error Dialog */}
       <Modal
         visible={dialogType !== null}
         transparent
@@ -347,20 +297,11 @@ export default function CreatePostScreen() {
           <Pressable style={StyleSheet.absoluteFill} onPress={closeDialog} />
 
           <View style={styles.dialogCard}>
-            <View
-              style={[
-                styles.dialogIcon,
-                dialogType === "success"
-                  ? styles.successIcon
-                  : styles.errorIcon,
-              ]}
-            >
-              {dialogType === "success" ? (
-                <CircleCheck size={34} color={colors.success} />
-              ) : (
-                <AlertCircle size={34} color={colors.danger} />
-              )}
-            </View>
+            {dialogType === "success" ? (
+              <CircleCheck size={38} color={colors.success} />
+            ) : (
+              <AlertCircle size={38} color={colors.danger} />
+            )}
 
             <Text style={styles.dialogTitle}>
               {dialogType === "success"
@@ -370,13 +311,7 @@ export default function CreatePostScreen() {
 
             <Text style={styles.dialogMessage}>{dialogMessage}</Text>
 
-            <Pressable
-              onPress={closeDialog}
-              style={[
-                styles.dialogButton,
-                dialogType === "error" && styles.errorDialogButton,
-              ]}
-            >
+            <Pressable onPress={closeDialog} style={styles.dialogButton}>
               <Text style={styles.dialogButtonText}>
                 {dialogType === "success" ? "Continue" : "Try Again"}
               </Text>
@@ -388,324 +323,219 @@ export default function CreatePostScreen() {
   );
 }
 
-const createStyles = (colors: Palette) => StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    padding: 16,
-    paddingBottom: 35,
-    gap: 18,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.gray200,
-    padding: 18,
-  },
-  sectionHeading: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginBottom: 20,
-  },
-  headingIcon: {
-    width: 43,
-    height: 43,
-    borderRadius: 13,
-    backgroundColor: colors.gray100,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  sectionTitle: {
-    color: colors.foreground,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  sectionSubtitle: {
-    color: colors.gray500,
-    fontSize: 12,
-    marginTop: 4,
-  },
-  captionInput: {
-    minHeight: 125,
-    color: colors.gray800,
-    fontSize: 15,
-    lineHeight: 24,
-    padding: 0,
-  },
-  characterCount: {
-    borderTopWidth: 1,
-    borderTopColor: colors.gray200,
-    paddingTop: 12,
-    alignItems: "flex-end",
-  },
-  countText: {
-    color: colors.gray400,
-    fontSize: 11,
-  },
-  mediaHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 18,
-  },
-  uploadArea: {
-    minHeight: 280,
-    borderWidth: 1.5,
-    borderStyle: "dashed",
-    borderColor: colors.gray200,
-    borderRadius: 16,
-    backgroundColor: colors.gray100,
-    padding: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  uploadIcon: {
-    width: 75,
-    height: 75,
-    borderRadius: 22,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 18,
-  },
-  uploadTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.foreground,
-    textAlign: "center",
-  },
-  uploadDescription: {
-    color: colors.gray500,
-    fontSize: 12,
-    lineHeight: 19,
-    textAlign: "center",
-    marginTop: 8,
-    maxWidth: 260,
-  },
-  pickerButtons: {
-    width: "100%",
-    gap: 10,
-    marginTop: 22,
-  },
-  photoButton: {
-    height: 46,
-    borderRadius: 11,
-    backgroundColor: colors.primary,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 9,
-  },
-  photoButtonText: {
-    color: colors.onPrimary,
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  videoButton: {
-    height: 46,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: colors.gray200,
-    backgroundColor: colors.surface,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 9,
-  },
-  videoButtonText: {
-    color: colors.gray700,
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  limitText: {
-    color: colors.gray400,
-    fontSize: 10,
-    marginTop: 17,
-  },
-  selectedMedia: {
-    borderWidth: 1,
-    borderColor: colors.gray200,
-    borderRadius: 14,
-    overflow: "hidden",
-  },
-  selectedHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: 12,
-  },
-  fileInfo: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  fileIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: colors.gray100,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  fileName: {
-    color: colors.gray800,
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  fileSize: {
-    color: colors.gray400,
-    fontSize: 11,
-    marginTop: 3,
-  },
-  removeButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: colors.gray100,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  previewContainer: {
-    minHeight: 220,
-    backgroundColor: colors.gray100,
-    padding: 8,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  previewMedia: {
-    width: "100%",
-    height: 300,
-    borderRadius: 9,
-  },
-  readyMessage: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    padding: 12,
-  },
-  readyText: {
-    color: colors.success,
-    fontSize: 11,
-    fontWeight: "600",
-  },
-  errorBox: {
-    backgroundColor: colors.dangerSoft,
-    borderColor: colors.dangerBorder,
-    borderWidth: 1,
-    padding: 13,
-    borderRadius: 12,
-  },
-  errorText: {
-    color: colors.danger,
-    fontSize: 12,
-  },
-  shareCard: {
-    padding: 18,
-    borderRadius: 18,
-    backgroundColor: colors.gray100,
-    borderWidth: 1,
-    borderColor: colors.gray200,
-  },
-  shareTitle: {
-    color: colors.foreground,
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  shareSubtitle: {
-    color: colors.gray500,
-    fontSize: 12,
-    marginTop: 5,
-  },
-  shareButton: {
-    height: 47,
-    borderRadius: 11,
-    backgroundColor: colors.primary,
-    marginTop: 17,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 9,
-  },
-  shareButtonText: {
-    color: colors.onPrimary,
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  disabledButton: {
-    opacity: 0.5,
-  },
-
-  // Custom dialog styles
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.48)",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-  },
-  dialogCard: {
-    width: "100%",
-    maxWidth: 360,
-    backgroundColor: colors.surface,
-    borderRadius: 24,
-    padding: 25,
-    alignItems: "center",
-    elevation: 12,
-  },
-  dialogIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 18,
-  },
-  successIcon: {
-    backgroundColor: colors.successSoft,
-  },
-  errorIcon: {
-    backgroundColor: colors.dangerSoft,
-  },
-  dialogTitle: {
-    color: colors.foreground,
-    fontSize: 20,
-    fontWeight: "800",
-    textAlign: "center",
-  },
-  dialogMessage: {
-    color: colors.gray500,
-    fontSize: 14,
-    lineHeight: 21,
-    textAlign: "center",
-    marginTop: 10,
-  },
-  dialogButton: {
-    width: "100%",
-    height: 49,
-    borderRadius: 13,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 24,
-  },
-  errorDialogButton: {
-    backgroundColor: "#DC2626",
-  },
-  dialogButtonText: {
-    color: colors.onPrimary,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    content: {
+      padding: 16,
+      paddingBottom: 35,
+    },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: colors.gray200,
+      padding: 16,
+    },
+    captionInput: {
+      minHeight: 120,
+      color: colors.foreground,
+      fontSize: 15,
+      lineHeight: 23,
+      padding: 0,
+    },
+    characterCount: {
+      borderBottomWidth: 1,
+      borderBottomColor: colors.gray200,
+      paddingBottom: 13,
+      alignItems: "flex-end",
+      marginBottom: 16,
+    },
+    countText: {
+      color: colors.gray400,
+      fontSize: 11,
+    },
+    uploadArea: {
+      minHeight: 190,
+      borderWidth: 1,
+      borderStyle: "dashed",
+      borderColor: colors.gray200,
+      borderRadius: 13,
+      backgroundColor: colors.gray100,
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 16,
+    },
+    uploadTitle: {
+      color: colors.foreground,
+      fontSize: 14,
+      fontWeight: "600",
+      marginTop: 12,
+    },
+    pickerButtons: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 17,
+      gap: 22,
+    },
+    mediaButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 7,
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+    },
+    mediaButtonText: {
+      color: colors.primary,
+      fontSize: 13,
+      fontWeight: "600",
+    },
+    buttonDivider: {
+      width: 1,
+      height: 22,
+      backgroundColor: colors.gray200,
+    },
+    limitText: {
+      color: colors.gray400,
+      fontSize: 10,
+      marginTop: 12,
+    },
+    selectedMedia: {
+      borderWidth: 1,
+      borderColor: colors.gray200,
+      borderRadius: 13,
+      overflow: "hidden",
+    },
+    selectedHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      padding: 12,
+    },
+    fileInfo: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    fileName: {
+      flex: 1,
+      color: colors.foreground,
+      fontSize: 12,
+      fontWeight: "600",
+    },
+    removeButton: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
+      backgroundColor: colors.gray100,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    previewContainer: {
+      minHeight: 220,
+      backgroundColor: colors.gray100,
+      padding: 8,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    previewMedia: {
+      width: "100%",
+      height: 300,
+      borderRadius: 9,
+    },
+    changeMediaButton: {
+      padding: 12,
+      alignItems: "center",
+    },
+    changeMediaText: {
+      color: colors.primary,
+      fontSize: 12,
+      fontWeight: "600",
+    },
+    errorBox: {
+      backgroundColor: colors.dangerSoft,
+      borderColor: colors.dangerBorder,
+      borderWidth: 1,
+      padding: 12,
+      borderRadius: 10,
+      marginTop: 12,
+    },
+    errorText: {
+      color: colors.danger,
+      fontSize: 12,
+    },
+    shareButton: {
+      height: 48,
+      borderRadius: 11,
+      backgroundColor: colors.primary,
+      marginTop: 16,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 9,
+    },
+    shareButtonText: {
+      color: colors.onPrimary,
+      fontSize: 14,
+      fontWeight: "700",
+    },
+    disabledButton: {
+      opacity: 0.5,
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.48)",
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 24,
+    },
+    dialogCard: {
+      width: "100%",
+      maxWidth: 360,
+      backgroundColor: colors.surface,
+      borderRadius: 22,
+      padding: 25,
+      alignItems: "center",
+      elevation: 12,
+    },
+    dialogTitle: {
+      color: colors.foreground,
+      fontSize: 19,
+      fontWeight: "800",
+      textAlign: "center",
+      marginTop: 16,
+    },
+    dialogMessage: {
+      color: colors.gray500,
+      fontSize: 13,
+      lineHeight: 20,
+      textAlign: "center",
+      marginTop: 9,
+    },
+    dialogButton: {
+      width: "100%",
+      height: 47,
+      borderRadius: 11,
+      backgroundColor: colors.primary,
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 22,
+    },
+    dialogButtonText: {
+      color: colors.onPrimary,
+      fontSize: 14,
+      fontWeight: "700",
+    },
+  });
 
 const useStyles = () => {
   const { colors } = useAppTheme();

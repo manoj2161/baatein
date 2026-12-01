@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "790385106973",
+    "project_id": "baatein-7ba1b",
+    "storage_bucket": "baatein-7ba1b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:790385106973:android:b79a3e6c9e8b339ed826f4",
+        "android_client_info": {
+          "package_name": "com.manoj262677.BaateinExpo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCgPVyaMt7TpgXQDlysypmVoeHBh5ebB_0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

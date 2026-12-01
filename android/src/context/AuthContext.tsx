@@ -25,6 +25,16 @@ import {
 
 import api, { clearAuthToken, getAuthToken } from "../services/api";
 
+// DISPLAY NOTIFICATIONS WHILE THE APP IS OPEN
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: true,
+  }),
+});
+
 interface AuthContextType {
   user: AuthUser | null;
   isLoading: boolean;
@@ -64,7 +74,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const [notificationUnreadCount, setNotificationUnreadCount] = useState(0);
 
-  // Store the registered push token for logout.
   const registeredPushToken = useRef<string | null>(null);
 
   // RESTORE LOGIN SESSION
@@ -99,7 +108,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const registerForPushNotifications = async () => {
       try {
-        // Push notifications require a physical device.
         if (!Device.isDevice) {
           console.log("Push notifications require a physical device.");
           return;
@@ -109,17 +117,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
 
-        // Create Android notification channel.
+        // CREATE ANDROID NOTIFICATION CHANNEL
         if (Platform.OS === "android") {
           await Notifications.setNotificationChannelAsync("default", {
-            name: "Default",
+            name: "Baatein Messages",
+            description: "Messages and activity notifications from Baatein",
             importance: Notifications.AndroidImportance.MAX,
             vibrationPattern: [0, 250, 250, 250],
             lightColor: "#315efb",
+            sound: "default",
+            enableVibrate: true,
           });
         }
 
-        // Check notification permissions.
+        // CHECK NOTIFICATION PERMISSIONS
         let { status } = await Notifications.getPermissionsAsync();
 
         if (status !== "granted") {
@@ -133,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
 
-        // Get EAS project ID.
+        // GET EAS PROJECT ID
         const projectId =
           Constants.expoConfig?.extra?.eas?.projectId ??
           Constants.easConfig?.projectId;
@@ -143,7 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
 
-        // Generate Expo push token.
+        // GENERATE EXPO PUSH TOKEN
         const tokenResponse = await Notifications.getExpoPushTokenAsync({
           projectId,
         });
@@ -152,7 +163,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (cancelled) return;
 
-        // Register token with Baatein backend.
+        // REGISTER TOKEN WITH BAATEIN BACKEND
         await api.post("/push/register", {
           token: pushToken,
           platform: Platform.OS,
@@ -399,9 +410,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // LOGOUT
   const logout = async () => {
     try {
-      // Remove this device's push token before logging out.
       const pushToken = registeredPushToken.current;
 
+      // REMOVE THIS DEVICE'S PUSH TOKEN
       if (pushToken) {
         try {
           await api.delete("/push/remove", {
